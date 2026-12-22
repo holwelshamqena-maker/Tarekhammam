@@ -8,7 +8,7 @@
 <meta name="description" content="منصة مطبعة طارق أبوهمام (م / إسلام أبوهمام) لتصميم اليافطات والكروت الشخصية وروشتات الأطباء والفولدرات والبروشورات بالذكاء الاصطناعي بمقاسات طباعة مضبوطة وحفظ سحابي للمشروعات القديمة.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=Cairo:wght@400;500;600;700;800&family=Changa:wght@600;700;800&family=Tajawal:wght@500;700;800&display=swap" rel="stylesheet">
 <script src="https://js.puter.com/v2/" defer></script>
 <style>
 :root{
@@ -466,6 +466,36 @@ body{overflow:hidden}
 .lb-btn:hover{background:rgba(255,255,255,.24)}
 .lb-btn.primary{background:#fff;color:#0f172a;border-color:#fff}
 .lb-btn.active{background:var(--brand);border-color:var(--brand);color:#fff}
+.lb-btn.ok{background:#059669;border-color:#059669;color:#fff}
+.lb-editor{
+  width:min(860px,100%);background:#fff;border-radius:16px;padding:12px 14px;
+  box-shadow:0 16px 40px rgba(0,0,0,.35);display:none;flex-direction:column;gap:8px;color:var(--ink);
+}
+.lb-editor.open{display:flex}
+.lbe-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.lbe-input{
+  flex:2;min-width:210px;padding:8px 11px;border:1px solid var(--line-strong);border-radius:10px;
+  font:inherit;font-size:13px;font-weight:700;outline:none;
+}
+.lbe-input:focus{border-color:var(--brand)}
+.lbe-select{
+  padding:7px 9px;border:1px solid var(--line-strong);border-radius:9px;background:#fff;
+  font:inherit;font-size:11.5px;font-weight:700;color:var(--ink);outline:none;
+}
+.lbe-range{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;color:var(--ink-2)}
+.lbe-range input{width:92px;accent-color:var(--brand)}
+.free-chip-btn{
+  border:1px solid #a7f3d0;background:var(--ok-soft);color:var(--ok);border-radius:10px;
+  padding:5px 10px;font:inherit;font-size:11.5px;font-weight:800;cursor:pointer;transition:all .14s;
+}
+.free-chip-btn:hover{background:#d1fae5}
+.cfg-field{margin-bottom:11px}
+.cfg-field label{display:block;font-size:12px;font-weight:700;color:var(--ink);margin-bottom:4px}
+.cfg-field input,.cfg-field select{
+  width:100%;padding:9px 11px;border:1px solid var(--line-strong);border-radius:10px;
+  font:inherit;font-size:13px;outline:none;background:#fff;color:var(--ink);
+}
+.cfg-field input:focus,.cfg-field select:focus{border-color:var(--brand)}
 .lb-close{
   position:fixed;top:14px;left:14px;width:40px;height:40px;border-radius:50%;border:0;
   background:rgba(255,255,255,.16);color:#fff;font-size:22px;cursor:pointer;display:grid;place-items:center;
@@ -560,10 +590,12 @@ body{overflow:hidden}
         <button type="button" class="icon-btn" id="openSidebarBtn" title="القائمة والأرشيف" aria-label="فتح القائمة">☰</button>
         <div class="model-select-wrap">
           <select id="modelSelect" class="model-select" aria-label="اختيار محرك التصميم">
-            <option value="gpt-image-2.6-flare" selected>GPT Image ✦ (مثل ChatGPT)</option>
-            <option value="gemini-3-pro-image">Gemini 3 Pro (2K للطباعة)</option>
-            <option value="gemini-3.1-flash-image">Gemini 3.1 Flash (سريع 2K)</option>
-            <option value="black-forest-labs/flux-2-pro">FLUX.2 Pro (تصوير واقعي)</option>
+            <option value="cf:klein-4b" selected>Cloudflare مجاني (FLUX.2 4B • ~95/يوم)</option>
+            <option value="cf:schnell">Cloudflare الأوفر (FLUX.1 Schnell • ~170/يوم)</option>
+            <option value="cf:dev">Cloudflare احترافي (FLUX.2 Dev 32B)</option>
+            <option value="puter:gpt-image-2.6-flare">GPT Image ✦ (Puter • اقتصادي)</option>
+            <option value="puter:gemini-3.1-flash-image">Gemini 3.1 Flash (Puter • 1K)</option>
+            <option value="byok:custom">مفتاح API خاص (بلا حد — من ⚙)</option>
           </select>
         </div>
       </div>
@@ -573,7 +605,7 @@ body{overflow:hidden}
           <span class="lbl">أرشيف المشروعات</span>
           <span id="topArchiveCount">(0)</span>
         </button>
-        <span class="unlimited-pill" title="يعمل بدون حد يومي على الخادم"><i></i><span>بدون حد يومي ∞</span></span>
+        <button type="button" class="unlimited-pill" id="openEngineModalBtn" style="border:1px solid #a7f3d0;cursor:pointer;font:inherit" title="إعدادات المحرك والمفاتيح لإزالة الحد اليومي"><i></i><span>⚙ المحرك والرصيد</span></button>
       </div>
     </header>
 
@@ -756,18 +788,95 @@ service cloud.firestore {
   </div>
 </div>
 
-<!-- Lightbox with Exact Print-Dimension Preview -->
-<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="معاينة التصميم بالمقاس الفعلي">
+<!-- Engine & BYOK API Settings Modal (Zero-Limit Options) -->
+<div class="modal-backdrop" id="engineModal" role="dialog" aria-modal="true" aria-label="إعدادات المحرك وإزالة الحد اليومي">
+  <div class="modal-card narrow">
+    <div class="modal-head">
+      <h2>⚙ إعدادات المحرك وإزالة الحد اليومي</h2>
+      <button type="button" class="icon-btn" id="closeEngineModal" aria-label="إغلاق">×</button>
+    </div>
+    <div class="modal-body" style="font-size:13px;line-height:1.7;color:var(--ink-2)">
+      <div style="padding:10px 12px;border-radius:11px;background:var(--ok-soft);border:1px solid #a7f3d0;color:#065f46;margin-bottom:13px;font-size:12px">
+        <b>طرق العمل بدون توقف وبأعلى توفير:</b><br>
+        1) <b>خادم Cloudflare المجاني</b> (الافتراضي الآن): يعطيك ~95–170 صورة يومياً مجاناً بدون نافذة ترقية Puter.<br>
+        2) <b>محرر النص والمقاس الفوري (مجاني للأبد ∞)</b>: لإضافة أسماء وأرقام تليفونات مثل «إدارة / ...» على أي تصميم جاهز أو صورة مرفوعة بدون استهلاك أي رصيد AI!<br>
+        3) <b>للتصميم التجاري المفتوح بلا حد يومي</b>: يمكنك تفعيل <b>Cloudflare Workers Paid</b> ($5/شهر فقط) على حسابك الحالي، أو إدخال مفتاح API خاص أدناه (مثل OpenAI أو HiAPI بـ $0.007 للصورة).
+      </div>
+
+      <div class="cfg-field">
+        <label for="byokBaseUrl">رابط الخادم (OpenAI-Compatible Base URL)</label>
+        <input id="byokBaseUrl" type="url" dir="ltr" placeholder="https://api.openai.com/v1" value="https://api.openai.com/v1">
+      </div>
+      <div class="cfg-field">
+        <label for="byokApiKey">مفتاح الـ API الخاص (يُحفظ على جهازك فقط في المتصفح)</label>
+        <input id="byokApiKey" type="password" dir="ltr" placeholder="sk-...">
+      </div>
+      <div class="cfg-field">
+        <label for="byokModel">اسم الموديل</label>
+        <input id="byokModel" type="text" dir="ltr" placeholder="gpt-image-1" value="gpt-image-1">
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+        <button type="button" class="ba-btn primary" id="saveByokBtn">حفظ الإعدادات والتفعيل</button>
+        <button type="button" class="ba-btn" id="clearByokBtn">مسح المفتاح</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Lightbox with Exact Print-Dimension Preview + 100% Free Unlimited Arabic Text Editor -->
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="معاينة التصميم والمحرر المجاني">
   <button type="button" class="lb-close" id="lbClose" aria-label="إغلاق">×</button>
   <div class="lb-wrap">
     <canvas id="lbCanvas"></canvas>
     <div class="lb-meta" id="lbMeta"></div>
+
+    <!-- Free Instant Arabic Text Stamp Editor (Zero AI Credits!) -->
+    <div class="lb-editor" id="lbEditor">
+      <div class="lbe-row">
+        <input id="lbeText" class="lbe-input" type="text" placeholder="اكتب النص الإضافي هنا (مثال: إدارة / أشرف أبو سعيد • 01069286809) — مجاني بدون رصيد AI">
+        <select id="lbePos" class="lbe-select" title="موضع النص">
+          <option value="bottom" selected>شريط أسفل التصميم</option>
+          <option value="top">شريط أعلى التصميم</option>
+          <option value="bottom-right">بطاقة أسفل اليمين</option>
+          <option value="bottom-left">بطاقة أسفل اليسار</option>
+          <option value="center">وسط التصميم</option>
+        </select>
+        <select id="lbeFont" class="lbe-select" title="الخط العربي">
+          <option value="Cairo" selected>خط Cairo</option>
+          <option value="Tajawal">خط Tajawal</option>
+          <option value="Changa">خط Changa</option>
+          <option value="Amiri">خط Amiri</option>
+        </select>
+      </div>
+      <div class="lbe-row">
+        <select id="lbeBg" class="lbe-select" title="خلفية النص">
+          <option value="dark" selected>شريط أسود أنيق</option>
+          <option value="brand">شريط عنابي المطبعة</option>
+          <option value="navy">شريط كحلي فاخر</option>
+          <option value="white">شريط أبيض</option>
+          <option value="none">بدون شريط (ظل فقط)</option>
+        </select>
+        <select id="lbeColor" class="lbe-select" title="لون النص">
+          <option value="#ffffff" selected>نص أبيض</option>
+          <option value="#facc15">نص ذهبي</option>
+          <option value="#0f172a">نص أسود</option>
+          <option value="#9f1252">نص عنابي</option>
+        </select>
+        <label class="lbe-range">
+          <span>الحجم:</span>
+          <input id="lbeSize" type="range" min="60" max="160" value="100">
+        </label>
+        <button type="button" class="ba-btn primary" id="lbeSaveArchive" style="margin-right:auto">حفظ التعديل في الأرشيف ★</button>
+      </div>
+    </div>
+
     <div class="lb-bar">
-      <button type="button" class="lb-btn active" id="lbFitCover">ملء المقاس بالكامل</button>
-      <button type="button" class="lb-btn" id="lbFitContain">احتواء بدون قص</button>
+      <button type="button" class="lb-btn ok" id="lbToggleEditor">+ إضافة نص / رقم (مجاني ∞)</button>
+      <button type="button" class="lb-btn active" id="lbFitCover">ملء المقاس</button>
+      <button type="button" class="lb-btn" id="lbFitContain">احتواء كامل</button>
       <button type="button" class="lb-btn primary" id="lbPng">تنزيل PNG بالمقاس المضبوط ↓</button>
-      <button type="button" class="lb-btn" id="lbJpg">تنزيل JPG</button>
-      <button type="button" class="lb-btn" id="lbEdit">تعديل بالمحادثة ✎</button>
+      <button type="button" class="lb-btn" id="lbJpg">JPG</button>
+      <button type="button" class="lb-btn" id="lbEdit">تعديل بالذكاء الاصطناعي ✎</button>
     </div>
   </div>
 </div>
@@ -839,19 +948,35 @@ const PRODUCTS = {
 };
 
 const MODEL_NAMES = {
+  'cf:klein-4b': 'Cloudflare مجاني (FLUX.2 4B)',
+  'cf:schnell': 'Cloudflare الأوفر (FLUX.1 Schnell)',
+  'cf:dev': 'Cloudflare احترافي (FLUX.2 Dev)',
+  '@cf/black-forest-labs/flux-2-klein-4b': 'Cloudflare FLUX.2 [klein] 4B',
+  '@cf/black-forest-labs/flux-1-schnell': 'Cloudflare FLUX.1 [schnell]',
+  '@cf/black-forest-labs/flux-2-klein-9b': 'Cloudflare FLUX.2 [klein] 9B',
+  '@cf/black-forest-labs/flux-2-dev': 'Cloudflare FLUX.2 [dev] 32B',
+  'puter:gpt-image-2.6-flare': 'GPT Image 2.6 (Puter)',
+  'puter:gemini-3.1-flash-image': 'Gemini 3.1 Flash (Puter)',
   'gpt-image-2.6-flare': 'GPT Image 2.6',
-  'gemini-3-pro-image': 'Gemini 3 Pro (2K)',
-  'gemini-3.1-flash-image': 'Gemini 3.1 Flash (2K)',
-  'black-forest-labs/flux-2-pro': 'FLUX.2 Pro',
-  'black-forest-labs/flux-schnell': 'FLUX Schnell',
+  'gemini-3.1-flash-image': 'Gemini 3.1 Flash',
+  'byok:custom': 'مفتاح API خاص',
 };
 
-const FALLBACK_MODELS = [
-  'gpt-image-2.6-flare',
-  'gemini-3.1-flash-image',
-  'black-forest-labs/flux-2-pro',
-  'black-forest-labs/flux-schnell',
-];
+const BYOK_STORAGE_KEY = 'tarek_print_byok_v1';
+function getByokConfig() {
+  try {
+    const raw = localStorage.getItem(BYOK_STORAGE_KEY);
+    if (!raw) return { baseUrl: 'https://api.openai.com/v1', apiKey: '', model: 'gpt-image-1' };
+    const parsed = JSON.parse(raw);
+    return {
+      baseUrl: (parsed.baseUrl || 'https://api.openai.com/v1').replace(/\/+$/, ''),
+      apiKey: String(parsed.apiKey || '').trim(),
+      model: String(parsed.model || 'gpt-image-1').trim(),
+    };
+  } catch {
+    return { baseUrl: 'https://api.openai.com/v1', apiKey: '', model: 'gpt-image-1' };
+  }
+}
 
 const EDIT_INTENT_RE = /^(?:عدل|عدّل|غير|غيّر|كبر|كبّر|صغر|صغّر|شيل|احذف|امسح|اضف|أضف|ضيف|خلي|خلّي|بدل|بدّل|استبدل|حول|حوّل|حسن|حسّن|زود|زوّد|نقص|نقّص|اكتب|اجعل|خليه|خلّيه|تعديل)/i;
 const MAX_CANVAS_SIDE = 6000;
@@ -1122,8 +1247,40 @@ function injectJpegDpi(jpgBytes, dpi) {
   return out;
 }
 
-async function renderExactPrintCanvas(src, spec, fit = 'cover', targetCanvas = null) {
+function drawRoundRect(ctx, x, y, w, h, r) {
+  const rad = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + rad, y);
+  ctx.arcTo(x + w, y, x + w, y + h, rad);
+  ctx.arcTo(x + w, y + h, x, y + h, rad);
+  ctx.arcTo(x, y + h, x, y, rad);
+  ctx.arcTo(x, y, x + w, y, rad);
+  ctx.closePath();
+}
+
+function wrapCanvasText(ctx, text, maxW) {
+  const words = text.split(/\s+/).filter(Boolean);
+  const lines = [];
+  let line = '';
+  for (const w of words) {
+    const test = line ? `${line} ${w}` : w;
+    if (ctx.measureText(test).width > maxW && line) {
+      lines.push(line);
+      line = w;
+    } else {
+      line = test;
+    }
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+
+async function renderExactPrintCanvas(src, spec, fit = 'cover', targetCanvas = null, stamp = null) {
   const m = computeExportMetrics(spec);
+  if (stamp && stamp.text && document.fonts && document.fonts.ready) {
+    try { await document.fonts.ready; } catch {}
+  }
+
   const im = new Image();
   if (!src.startsWith('data:')) im.crossOrigin = 'anonymous';
   await new Promise((res, rej) => { im.onload = res; im.onerror = rej; im.src = src; });
@@ -1148,12 +1305,84 @@ async function renderExactPrintCanvas(src, spec, fit = 'cover', targetCanvas = n
     const sh = m.pxH / scale;
     ctx.drawImage(im, (im.naturalWidth - sw) / 2, (im.naturalHeight - sh) / 2, sw, sh, 0, 0, m.pxW, m.pxH);
   }
+
+  // Optional 100% Free Unlimited Arabic Text Stamp (zero AI credits!)
+  if (stamp && stamp.text && stamp.text.trim()) {
+    const W = m.pxW;
+    const H = m.pxH;
+    const minSide = Math.min(W, H);
+    const scalePct = Math.max(0.6, Math.min(1.6, (Number(stamp.size) || 100) / 100));
+    const fontSize = Math.max(20, Math.round(minSide * 0.052 * scalePct));
+    const lineH = Math.round(fontSize * 1.38);
+    const padX = Math.round(fontSize * 0.9);
+    const padY = Math.round(fontSize * 0.55);
+    const margin = Math.round(minSide * 0.035);
+    const fontFamily = stamp.font || 'Cairo';
+    const pos = stamp.pos || 'bottom';
+    const isFullBar = pos === 'bottom' || pos === 'top';
+    const maxTextW = isFullBar ? W - padX * 2 : Math.round(W * 0.72);
+
+    ctx.save();
+    ctx.direction = 'rtl';
+    ctx.font = `800 ${fontSize}px '${fontFamily}', Cairo, Arial, sans-serif`;
+    const lines = wrapCanvasText(ctx, stamp.text.trim(), maxTextW);
+    const maxLineW = Math.max(...lines.map(l => ctx.measureText(l).width), fontSize * 2);
+    const blockH = lines.length * lineH + padY * 2;
+    const blockW = isFullBar ? W : Math.min(W - margin * 2, Math.round(maxLineW + padX * 2));
+
+    let bx = 0;
+    let by = H - blockH;
+    if (pos === 'top') { bx = 0; by = 0; }
+    else if (pos === 'bottom-right') { bx = W - margin - blockW; by = H - margin - blockH; }
+    else if (pos === 'bottom-left') { bx = margin; by = H - margin - blockH; }
+    else if (pos === 'center') { bx = Math.round((W - blockW) / 2); by = Math.round((H - blockH) / 2); }
+
+    const bgColors = {
+      dark: 'rgba(10,14,23,0.88)',
+      brand: 'rgba(159,18,82,0.92)',
+      navy: 'rgba(15,23,42,0.92)',
+      white: 'rgba(255,255,255,0.94)',
+      none: '',
+    };
+    const bgFill = bgColors[stamp.bg] ?? bgColors.dark;
+    if (bgFill) {
+      ctx.fillStyle = bgFill;
+      if (isFullBar) {
+        ctx.fillRect(bx, by, blockW, blockH);
+        ctx.fillStyle = 'rgba(255,255,255,0.22)';
+        ctx.fillRect(bx, pos === 'top' ? by + blockH - 3 : by, blockW, 3);
+      } else {
+        ctx.shadowColor = 'rgba(0,0,0,0.35)';
+        ctx.shadowBlur = 20;
+        drawRoundRect(ctx, bx, by, blockW, blockH, Math.round(fontSize * 0.45));
+        ctx.fill();
+        ctx.shadowColor = 'transparent';
+      }
+    }
+
+    ctx.fillStyle = stamp.color || '#ffffff';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    if (!bgFill || stamp.bg === 'none') {
+      ctx.shadowColor = 'rgba(0,0,0,0.78)';
+      ctx.shadowBlur = Math.round(fontSize * 0.28);
+      ctx.shadowOffsetY = Math.round(fontSize * 0.08);
+    }
+    const centerX = bx + blockW / 2;
+    let cy = by + padY + lineH / 2;
+    for (const line of lines) {
+      ctx.fillText(line, centerX, cy);
+      cy += lineH;
+    }
+    ctx.restore();
+  }
+
   return { canvas: c, metrics: m };
 }
 
-async function downloadExactPrintFile(src, spec, product = 'sign', format = 'png', fit = 'cover') {
+async function downloadExactPrintFile(src, spec, product = 'sign', format = 'png', fit = 'cover', stamp = null) {
   try {
-    const { canvas, metrics } = await renderExactPrintCanvas(src, spec, fit);
+    const { canvas, metrics } = await renderExactPrintCanvas(src, spec, fit, null, stamp);
     const mime = format === 'jpg' ? 'image/jpeg' : 'image/png';
     const rawBlob = await new Promise((res, rej) => {
       canvas.toBlob(b => (b ? res(b) : rej(new Error('تعذر تجهيز ملف الطباعة'))), mime, format === 'jpg' ? 0.96 : undefined);
@@ -1595,6 +1824,34 @@ function setEditTarget(src, product, spec) {
   toast('اكتب التعديل المطلوب على هذا التصميم واضغط إرسال');
 }
 
+// Engine & BYOK Settings Modal
+function syncByokModalInputs() {
+  const cfg = getByokConfig();
+  $('#byokBaseUrl').value = cfg.baseUrl;
+  $('#byokApiKey').value = cfg.apiKey;
+  $('#byokModel').value = cfg.model;
+}
+$('#openEngineModalBtn').onclick = () => { syncByokModalInputs(); $('#engineModal').classList.add('open'); };
+$('#closeEngineModal').onclick = () => $('#engineModal').classList.remove('open');
+$('#engineModal').onclick = e => { if (e.target === $('#engineModal')) $('#engineModal').classList.remove('open'); };
+$('#saveByokBtn').onclick = () => {
+  const cfg = {
+    baseUrl: ($('#byokBaseUrl').value || 'https://api.openai.com/v1').trim().replace(/\/+$/, ''),
+    apiKey: ($('#byokApiKey').value || '').trim(),
+    model: ($('#byokModel').value || 'gpt-image-1').trim(),
+  };
+  localStorage.setItem(BYOK_STORAGE_KEY, JSON.stringify(cfg));
+  if (cfg.apiKey) $('#modelSelect').value = 'byok:custom';
+  $('#engineModal').classList.remove('open');
+  toast(cfg.apiKey ? 'تم حفظ مفتاح API الخاص وتفعيل الوضع بلا حد يومي ✦' : 'تم حفظ الإعدادات');
+};
+$('#clearByokBtn').onclick = () => {
+  localStorage.removeItem(BYOK_STORAGE_KEY);
+  syncByokModalInputs();
+  if ($('#modelSelect').value === 'byok:custom') $('#modelSelect').value = 'cf:klein-4b';
+  toast('تم مسح المفتاح الخاص والعودة لمحرك Cloudflare المجاني');
+};
+
 function renderAttachBar() {
   const bar = $('#attachBar');
   bar.innerHTML = '';
@@ -1630,37 +1887,120 @@ function renderAttachBar() {
     chip.append(im, span, rm);
     bar.appendChild(chip);
   });
+
+  // 1-click Free Unlimited Text & Exact-Size Editor for any attached or edited image (0 AI credits!)
+  const freeSrc = editTarget ? editTarget.src : attachedImages[0];
+  if (freeSrc) {
+    const freeBtn = document.createElement('button');
+    freeBtn.type = 'button';
+    freeBtn.className = 'free-chip-btn';
+    freeBtn.textContent = '⚡ إضافة نص / ضبط مقاس مجاناً بدون رصيد AI';
+    freeBtn.onclick = () => {
+      const typed = promptInput.value.trim();
+      openLightbox(freeSrc, editTarget?.product || selectedProduct, editTarget?.spec || currentSpec, true, typed);
+    };
+    bar.appendChild(freeBtn);
+  }
 }
 
-// Lightbox
+// Lightbox + 100% Free Unlimited Arabic Text Stamper
+function getLightboxStamp() {
+  const txt = ($('#lbeText')?.value || '').trim();
+  if (!txt) return null;
+  return {
+    text: txt,
+    pos: $('#lbePos').value,
+    font: $('#lbeFont').value,
+    bg: $('#lbeBg').value,
+    color: $('#lbeColor').value,
+    size: Number($('#lbeSize').value) || 100,
+  };
+}
+
 async function renderLightbox() {
   if (!activeLightbox) return;
   try {
-    const { metrics } = await renderExactPrintCanvas(activeLightbox.src, activeLightbox.spec, activeLightbox.fit, $('#lbCanvas'));
+    const stamp = getLightboxStamp();
+    const { metrics } = await renderExactPrintCanvas(activeLightbox.src, activeLightbox.spec, activeLightbox.fit, $('#lbCanvas'), stamp);
     $('#lbMeta').textContent = `${PRODUCTS[activeLightbox.product]?.label || 'تصميم'} • ${metrics.shortLabel} • ${metrics.pxW} × ${metrics.pxH} px • ${metrics.effectiveDpi} DPI`;
     $('#lbFitCover').classList.toggle('active', activeLightbox.fit === 'cover');
     $('#lbFitContain').classList.toggle('active', activeLightbox.fit === 'contain');
   } catch {}
 }
-function openLightbox(src, product, spec) {
+
+function openLightbox(src, product, spec, openTextEditor = false, initialText = '') {
   activeLightbox = { src, product: product || selectedProduct, spec: spec ? { ...spec } : { ...currentSpec }, fit: 'cover' };
+  $('#lbeText').value = initialText || '';
+  $('#lbEditor').classList.toggle('open', Boolean(openTextEditor || initialText));
   $('#lightbox').classList.add('open');
   renderLightbox();
+  if (openTextEditor) setTimeout(() => $('#lbeText').focus(), 60);
 }
 function closeLightbox() { $('#lightbox').classList.remove('open'); activeLightbox = null; }
 $('#lbClose').onclick = closeLightbox;
 $('#lightbox').onclick = e => { if (e.target === $('#lightbox')) closeLightbox(); };
+$('#lbToggleEditor').onclick = () => {
+  $('#lbEditor').classList.toggle('open');
+  if ($('#lbEditor').classList.contains('open')) $('#lbeText').focus();
+};
+['#lbeText', '#lbeSize'].forEach(s => $(s).addEventListener('input', renderLightbox));
+['#lbePos', '#lbeFont', '#lbeBg', '#lbeColor'].forEach(s => $(s).addEventListener('change', renderLightbox));
+
 $('#lbFitCover').onclick = () => { if (activeLightbox) { activeLightbox.fit = 'cover'; renderLightbox(); } };
 $('#lbFitContain').onclick = () => { if (activeLightbox) { activeLightbox.fit = 'contain'; renderLightbox(); } };
-$('#lbPng').onclick = () => { if (activeLightbox) downloadExactPrintFile(activeLightbox.src, activeLightbox.spec, activeLightbox.product, 'png', activeLightbox.fit); };
-$('#lbJpg').onclick = () => { if (activeLightbox) downloadExactPrintFile(activeLightbox.src, activeLightbox.spec, activeLightbox.product, 'jpg', activeLightbox.fit); };
+$('#lbPng').onclick = () => { if (activeLightbox) downloadExactPrintFile(activeLightbox.src, activeLightbox.spec, activeLightbox.product, 'png', activeLightbox.fit, getLightboxStamp()); };
+$('#lbJpg').onclick = () => { if (activeLightbox) downloadExactPrintFile(activeLightbox.src, activeLightbox.spec, activeLightbox.product, 'jpg', activeLightbox.fit, getLightboxStamp()); };
 $('#lbEdit').onclick = () => { if (activeLightbox) { const t = activeLightbox; closeLightbox(); setEditTarget(t.src, t.product, t.spec); } };
+
+$('#lbeSaveArchive').onclick = async () => {
+  if (!activeLightbox) return;
+  try {
+    const stamp = getLightboxStamp();
+    const { canvas, metrics } = await renderExactPrintCanvas(activeLightbox.src, activeLightbox.spec, activeLightbox.fit, null, stamp);
+    // Keep crisp data URL for chat & archive
+    const previewC = document.createElement('canvas');
+    const sc = Math.min(1, 1600 / Math.max(canvas.width, canvas.height));
+    previewC.width = Math.round(canvas.width * sc);
+    previewC.height = Math.round(canvas.height * sc);
+    previewC.getContext('2d').drawImage(canvas, 0, 0, previewC.width, previewC.height);
+    const mergedUrl = previewC.toDataURL('image/jpeg', 0.92);
+
+    const note = stamp?.text
+      ? `تعديل مجاني: إضافة «${stamp.text}»`
+      : `ضبط مقاس جاهز للطباعة (${metrics.shortLabel})`;
+    if (!currentChat.messages.length) {
+      currentChat.title = `${PRODUCTS[activeLightbox.product]?.label || 'تصميم'}: ${(stamp?.text || metrics.shortLabel).slice(0, 32)}`;
+    }
+    currentChat.product = activeLightbox.product;
+    currentChat.spec = { ...activeLightbox.spec };
+    currentChat.updatedAt = Date.now();
+    currentChat.messages.push({
+      role: 'ai',
+      text: `${note} — تم الحفظ في قاعدة البيانات وجاهز للتنزيل بالمقاس المضبوط (${metrics.shortLabel} • ${metrics.effectiveDpi} DPI).`,
+      images: [mergedUrl],
+      product: activeLightbox.product,
+      spec: { ...activeLightbox.spec },
+      model: 'free-editor',
+    });
+    const saved = await persistProject(currentChat);
+    currentChat = saved;
+    allChats = [saved, ...allChats.filter(c => c.id !== saved.id)];
+    renderChatList();
+    renderThread();
+    closeLightbox();
+    toast('تم حفظ التصميم المعدّل في الأرشيف بدون استهلاك أي رصيد AI ✦');
+  } catch (err) {
+    toast(err.message || 'تعذر حفظ التعديل');
+  }
+};
+
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') {
     closeLightbox();
     $('#sizePopover').classList.remove('open');
     $('#archiveModal').classList.remove('open');
     $('#cloudModal').classList.remove('open');
+    $('#engineModal').classList.remove('open');
   }
 });
 
@@ -1790,10 +2130,19 @@ function renderThread() {
             const leftG = document.createElement('div');
             leftG.className = 'ba-group';
 
+            const freeTextBtn = document.createElement('button');
+            freeTextBtn.type = 'button';
+            freeTextBtn.className = 'ba-btn';
+            freeTextBtn.style.borderColor = '#a7f3d0';
+            freeTextBtn.style.background = 'var(--ok-soft)';
+            freeTextBtn.style.color = 'var(--ok)';
+            freeTextBtn.textContent = '+ نص / رقم (مجاني)';
+            freeTextBtn.onclick = () => openLightbox(src, msg.product, spec, true);
+
             const editBtn = document.createElement('button');
             editBtn.type = 'button';
             editBtn.className = 'ba-btn';
-            editBtn.textContent = 'تعديل ✎';
+            editBtn.textContent = 'تعديل AI ✎';
             editBtn.onclick = () => setEditTarget(src, msg.product, spec);
 
             const regenBtn = document.createElement('button');
@@ -1805,13 +2154,7 @@ function renderThread() {
               if (prevUser) regenerateFromPrompt(prevUser);
             };
 
-            const zoomBtn = document.createElement('button');
-            zoomBtn.type = 'button';
-            zoomBtn.className = 'ba-btn';
-            zoomBtn.textContent = 'معاينة ⤢';
-            zoomBtn.onclick = () => openLightbox(src, msg.product, spec);
-
-            leftG.append(editBtn, regenBtn, zoomBtn);
+            leftG.append(freeTextBtn, editBtn, regenBtn);
 
             const rightG = document.createElement('div');
             rightG.className = 'ba-group';
@@ -2002,70 +2345,196 @@ async function normalizeToDataUrl(imgEl) {
   } catch { return src; }
 }
 
-async function generateSingleDesign(promptText, spec, modelId, inputImages) {
-  const m = computeExportMetrics(spec);
-  const opts = { model: modelId };
-
-  if (modelId === 'gpt-image-2.6-flare') {
-    opts.provider = 'openai';
-    opts.quality = 'high';
-    opts.ratio = { w: m.genRatio.w, h: m.genRatio.h };
-  } else if (modelId === 'gemini-3-pro-image' || modelId === 'gemini-3.1-flash-image') {
-    opts.provider = 'gemini';
-    opts.quality = '2K';
-    opts.ratio = { w: m.genRatio.w, h: m.genRatio.h };
-  } else if (modelId === 'black-forest-labs/flux-2-pro') {
-    opts.aspect_ratio = m.genRatioStr;
-  }
-
-  if (inputImages.length && modelId !== 'black-forest-labs/flux-schnell') {
-    opts.input_images = inputImages.slice(0, 4);
-  }
-
-  const imgEl = await puter.ai.txt2img(promptText, opts);
-  return await normalizeToDataUrl(imgEl);
+async function shrinkRefForCloudflare(dataUrl) {
+  return new Promise((resolve) => {
+    const im = new Image();
+    im.onload = () => {
+      const maxDim = 480;
+      const scale = Math.min(1, maxDim / Math.max(im.width, im.height));
+      const c = document.createElement('canvas');
+      c.width = Math.max(16, Math.round(im.width * scale));
+      c.height = Math.max(16, Math.round(im.height * scale));
+      c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+      resolve(c.toDataURL('image/jpeg', 0.88));
+    };
+    im.onerror = () => resolve(dataUrl);
+    im.src = dataUrl;
+  });
 }
 
-async function generateDesignsWithFailover(prompts, spec, primaryModel, inputImages) {
-  if (typeof puter === 'undefined' || !puter.ai || typeof puter.ai.txt2img !== 'function') {
-    throw new Error('لم يكتمل تحميل محرك التصميم بعد — تحقق من اتصال الإنترنت وأعد المحاولة.');
+async function generateViaCloudflareServer(userText, product, spec, count, isEdit, inputImages, cfModelKey) {
+  const m = computeExportMetrics(spec);
+  const shrunkRefs = [];
+  for (const r of (inputImages || []).slice(0, 4)) {
+    shrunkRefs.push(await shrinkRefForCloudflare(r));
   }
+  const historySummary = currentChat.messages
+    .slice(-6)
+    .filter(x => x.role === 'user' && x.text)
+    .map(x => `- ${x.text}`)
+    .join('\n');
 
-  if (puter.auth && typeof puter.auth.isSignedIn === 'function' && !puter.auth.isSignedIn()) {
-    setLiveLoadText('خطوة سريعة لمرة واحدة: أكمل تسجيل الدخول المجاني في نافذة Puter للتصميم بدون حد يومي…');
-    try {
-      await puter.auth.signIn();
-    } catch {
-      throw new Error('لم يكتمل تسجيل الدخول في نافذة Puter — اضغط إرسال مجدداً وأكمل الدخول السريع (لمرة واحدة فقط) ليبدأ التصميم بدون حد يومي.');
-    }
+  const res = await fetch(API_BASE + '/api/generate', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      prompt: userText,
+      productType: product,
+      aspectW: m.genRatio.w,
+      aspectH: m.genRatio.h,
+      sizeLabel: m.shortLabel,
+      count,
+      isEdit,
+      historySummary,
+      references: shrunkRefs,
+      model: cfModelKey || 'klein-4b',
+    }),
+  });
+  const raw = await res.text();
+  let data;
+  try { data = JSON.parse(raw); } catch {
+    throw new Error('تعذر قراءة رد خادم Cloudflare على Vercel.');
   }
+  if (!res.ok || data.error || !Array.isArray(data.images) || !data.images.length) {
+    const err = new Error(data.error || 'تعذر التوليد عبر خادم Cloudflare.');
+    err.quotaExhausted = Boolean(data.quotaExhausted || res.status === 429);
+    throw err;
+  }
+  return { images: data.images, usedModel: data.model || `cf:${cfModelKey}`, reply: data.reply || '' };
+}
 
-  const chain = [primaryModel, ...FALLBACK_MODELS.filter(m => m !== primaryModel)];
-  let usedModel = primaryModel;
+async function generateViaByok(prompts, spec) {
+  const cfg = getByokConfig();
+  if (!cfg.apiKey) {
+    throw new Error('لم تُضف مفتاح API خاص بعد — اضغط زر «⚙ المحرك والرصيد» في الأعلى لإدخال مفتاحك أو اختر خادم Cloudflare المجاني.');
+  }
+  const m = computeExportMetrics(spec);
+  const sizeStr = m.pxW > m.pxH * 1.2 ? '1536x1024' : m.pxH > m.pxW * 1.2 ? '1024x1536' : '1024x1024';
 
   const jobs = prompts.map(async (p) => {
-    let lastErr = null;
-    for (const candidate of chain) {
-      try {
-        const dataUrl = await generateSingleDesign(p, spec, candidate, inputImages);
-        usedModel = candidate;
-        return dataUrl;
-      } catch (err) {
-        lastErr = err;
-        const em = String(err?.message || err?.error?.message || err || '');
-        if (/cancel|closed|auth|denied/i.test(em)) throw err;
-      }
+    const r = await fetch(`${cfg.baseUrl}/images/generations`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${cfg.apiKey}`,
+      },
+      body: JSON.stringify({
+        model: cfg.model || 'gpt-image-1',
+        prompt: p.slice(0, 3800),
+        n: 1,
+        size: sizeStr,
+      }),
+    });
+    const j = await r.json().catch(() => null);
+    if (!r.ok) {
+      throw new Error(j?.error?.message || `خطأ من الخادم الخاص (${r.status})`);
     }
-    throw lastErr || new Error('تعذر توليد التصميم');
+    const item = j?.data?.[0];
+    if (item?.b64_json) return `data:image/png;base64,${item.b64_json}`;
+    if (item?.url) {
+      const fakeImg = new Image();
+      fakeImg.crossOrigin = 'anonymous';
+      fakeImg.src = item.url;
+      return await normalizeToDataUrl(fakeImg);
+    }
+    throw new Error('لم يُرجع الخادم الخاص بيانات صورة صالحة.');
   });
 
   const settled = await Promise.allSettled(jobs);
   const images = settled.filter(s => s.status === 'fulfilled').map(s => s.value);
   if (!images.length) {
-    const err = settled.find(s => s.status === 'rejected')?.reason;
-    throw new Error(err?.message || err?.error?.message || String(err || 'تعذر توليد التصميم — أعد المحاولة.'));
+    throw settled.find(s => s.status === 'rejected')?.reason || new Error('تعذر التوليد بالمفتاح الخاص');
   }
-  return { images, usedModel };
+  return { images, usedModel: 'byok:custom' };
+}
+
+async function generateSinglePuterDesign(promptText, spec, puterModel, inputImages) {
+  const m = computeExportMetrics(spec);
+  const opts = { model: puterModel };
+  if (puterModel === 'gpt-image-2.6-flare') {
+    opts.provider = 'openai';
+    opts.quality = 'medium'; // Saves 4x Puter balance vs high!
+    opts.ratio = { w: m.genRatio.w, h: m.genRatio.h };
+  } else if (puterModel === 'gemini-3.1-flash-image') {
+    opts.provider = 'gemini';
+    opts.quality = '1K';
+    opts.ratio = { w: m.genRatio.w, h: m.genRatio.h };
+  }
+  if (inputImages.length) {
+    opts.input_images = inputImages.slice(0, 4);
+  }
+  const imgEl = await puter.ai.txt2img(promptText, opts);
+  return await normalizeToDataUrl(imgEl);
+}
+
+async function generateViaPuterBudget(prompts, spec, puterModel, inputImages) {
+  if (typeof puter === 'undefined' || !puter.ai || typeof puter.ai.txt2img !== 'function') {
+    const err = new Error('مكتبة Puter غير متاحة حالياً');
+    err.lowBalance = true;
+    throw err;
+  }
+  if (puter.auth && typeof puter.auth.isSignedIn === 'function' && !puter.auth.isSignedIn()) {
+    setLiveLoadText('سجّل الدخول في نافذة Puter أو بدّل إلى «Cloudflare مجاني» من القائمة العلوية…');
+    await puter.auth.signIn();
+  }
+  const settled = await Promise.allSettled(
+    prompts.map((p) => generateSinglePuterDesign(p, spec, puterModel, inputImages))
+  );
+  const images = settled.filter(s => s.status === 'fulfilled').map(s => s.value);
+  if (!images.length) {
+    const rawErr = settled.find(s => s.status === 'rejected')?.reason;
+    const msg = String(rawErr?.message || rawErr?.error?.message || rawErr || 'تعذر التوليد عبر Puter');
+    const err = new Error(msg);
+    if (/balance|credit|funding|402|upgrade|insufficient|quota/i.test(msg)) err.lowBalance = true;
+    throw err;
+  }
+  return { images, usedModel: `puter:${puterModel}` };
+}
+
+async function generateDesignsWithFailover(userText, product, spec, count, isEdit, selectedKey, inputImages) {
+  // 1) Direct Cloudflare Workers AI (Free ~95-170/day, zero Puter Low Balance popup!)
+  if (selectedKey.startsWith('cf:')) {
+    const cfKey = selectedKey.slice(3);
+    setLiveLoadText('جاري التوليد مجاناً عبر خادم Cloudflare Workers AI…');
+    try {
+      return await generateViaCloudflareServer(userText, product, spec, count, isEdit, inputImages, cfKey);
+    } catch (cfErr) {
+      // If user configured a BYOK key, automatically continue on BYOK!
+      if (getByokConfig().apiKey) {
+        setLiveLoadText('تحويل تلقائي إلى مفتاح الـ API الخاص…');
+        const { prompts, reply } = await craftPrintArtDirection(userText, product, spec, count, isEdit, inputImages);
+        const byokRes = await generateViaByok(prompts, spec);
+        return { ...byokRes, reply };
+      }
+      throw new Error(`${cfErr.message} — يمكنك استخدام «+ نص / رقم (مجاني)» لإضافة نصوص على أي تصميم جاهز بدون رصيد، أو إضافة مفتاح API خاص من زر «⚙ المحرك والرصيد».`);
+    }
+  }
+
+  // 2) Direct BYOK Custom API (Unlimited commercial volume)
+  if (selectedKey === 'byok:custom') {
+    const { prompts, reply } = await craftPrintArtDirection(userText, product, spec, count, isEdit, inputImages);
+    setLiveLoadText('جاري التوليد عبر مفتاح الـ API الخاص بك…');
+    const res = await generateViaByok(prompts, spec);
+    return { ...res, reply };
+  }
+
+  // 3) Puter AI (Budget mode) -> IMMEDIATELY falls back to FREE Cloudflare on Low Balance (zero repeated popups!)
+  const puterModel = selectedKey.replace(/^puter:/, '');
+  const { prompts, reply } = await craftPrintArtDirection(userText, product, spec, count, isEdit, inputImages);
+  setLiveLoadText('جاري التوليد عبر Puter AI (الوضع الاقتصادي)…');
+  try {
+    const res = await generateViaPuterBudget(prompts, spec, puterModel, inputImages);
+    return { ...res, reply };
+  } catch (pErr) {
+    const msg = String(pErr?.message || '');
+    if (pErr.lowBalance || /balance|credit|funding|402|upgrade|insufficient/i.test(msg)) {
+      setLiveLoadText('نفد رصيد Puter — جاري التحويل تلقائياً إلى خادم Cloudflare المجاني لإكمال التصميم…');
+      toast('تم التحويل تلقائياً لخادم Cloudflare المجاني بعد انتهاء رصيد Puter');
+      $('#modelSelect').value = 'cf:klein-4b';
+      return await generateViaCloudflareServer(userText, product, spec, count, isEdit, inputImages, 'klein-4b');
+    }
+    throw pErr;
+  }
 }
 
 async function handleSend(customOverride = null) {
@@ -2123,10 +2592,9 @@ async function handleSend(customOverride = null) {
   renderThread();
 
   try {
-    const { prompts, reply } = await craftPrintArtDirection(text, product, spec, count, isEdit, inputImages);
-    setLiveLoadText(isEdit ? 'جاري تطبيق التعديل بدقة طباعة عالية…' : 'جاري رسم التصميم الجاهز للطباعة وتنسيق الخط العربي…');
-
-    const { images, usedModel } = await generateDesignsWithFailover(prompts, spec, modelId, inputImages);
+    const { images, usedModel, reply } = await generateDesignsWithFailover(
+      text, product, spec, count, isEdit, modelId, inputImages
+    );
     const m = computeExportMetrics(spec);
 
     const defaultReply = isEdit
@@ -2178,6 +2646,9 @@ function regenerateFromPrompt(userMsg) {
 // =========================================================================
 // Startup: Exact Size UI + Dynamic Firebase Cloud Archive Init
 // =========================================================================
+if (getByokConfig().apiKey) {
+  $('#modelSelect').value = 'byok:custom';
+}
 updateSizeUI();
 renderThread();
 
