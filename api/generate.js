@@ -48,7 +48,7 @@ const STYLES = {
 };
 
 const EXCLUSIVE_DIRECTIONS = [
-  'Concept A (Hero Arab Campaign): Flagship centerpiece commercial key visual crafted to top Cairo/Dubai agency standards, sculpted studio lighting, authentic premium materials, crisp hierarchy, and intentional clean negative space for RTL Arabic typography.',
+  'Concept A (Hero Campaign): Flagship centerpiece commercial key visual crafted to top Cairo/Dubai agency standards, sculpted studio lighting, authentic premium materials, crisp hierarchy, and a clean unobstructed studio backdrop.',
   'Concept B (Editorial Asymmetry): Refined asymmetrical editorial angle with layered foreground/background depth, subtle modern geometric architectural accents matching the brand color, and crisp visual sophistication.',
   'Concept C (Luxury Craft & Atmosphere): Close-to-medium atmospheric visual spotlighting real craftsmanship, tactile textures, rich moody-warm lighting gradients, and exclusive campaign polish free of stock-photo clichés.',
 ];
@@ -59,12 +59,14 @@ const LITERAL_DIRECTIONS = [
   'Same exact requested subject and elements, with refined alternate lighting and subtle depth.',
 ];
 
+// IMPORTANT: Never mention "Arabic", "text", "headline", "typography", "overlay", or "words"
+// inside FLUX.2 prompts when overlaying text separately — otherwise FLUX.2 hallucinates fake letters!
 const NEGATIVE_SPACE_HINTS = {
-  bottom: 'Keep the lower third visually clean, softly shaded, and uncluttered as negative space for an Arabic headline overlay.',
-  top: 'Keep the upper third visually clean and uncluttered as negative space for an Arabic headline overlay.',
-  side: 'Place the main subject slightly to the left side of the frame, keeping the right 40% clean and uncluttered as negative space for right-to-left Arabic typography.',
-  center: 'Frame key visual details cleanly around the edges with a softly darkened, calm central area suitable for centered Arabic headline text.',
-  none: 'Compose a balanced full-frame visual with no empty reserved text zone needed.',
+  bottom: 'Keep the subject framed in the upper two-thirds, leaving the lower third as a smooth, empty, dimly shaded blank gradient backdrop.',
+  top: 'Keep the subject framed in the lower two-thirds, leaving the upper third as a smooth, empty, softly shaded blank backdrop.',
+  side: 'Position the main subject firmly on the left half of the frame, leaving the entire right half as a completely blank, smooth, dimly lit studio backdrop.',
+  center: 'Frame subtle visual details near the outer edges while keeping the center calm, smooth, uncluttered, and softly shadowed.',
+  none: 'Compose a balanced full-frame visual with rich depth across the entire frame.',
 };
 
 function resolveModel(requested) {
@@ -131,7 +133,7 @@ function buildFallbackPrompt(input, direction) {
   const spaceHint = input.reserveSpace ? (NEGATIVE_SPACE_HINTS[input.layout] || '') : '';
   const textHint = input.embedText && input.headline
     ? `Include the exact Arabic text "${input.headline}" rendered cleanly and prominently in modern bold Arabic typography.`
-    : 'Keep the image free of random gibberish text, watermarks, or logos.';
+    : 'Pure photography only, blank uncluttered backdrop surface.';
 
   return [
     input.prompt,
@@ -140,7 +142,7 @@ function buildFallbackPrompt(input, direction) {
     direction,
     spaceHint,
     textHint,
-    'Ultra-sharp high-resolution bespoke commercial visual, no watermarks.',
+    'Ultra-sharp high-resolution commercial studio photograph.',
   ].filter(Boolean).join(' ').slice(0, 1900);
 }
 
@@ -166,11 +168,11 @@ async function enhancePromptsWithGemini(apiKey, input, refs) {
       ? `Brand accent color (HEX): ${input.brandColor} — weave this exact hex code naturally into lighting, background accents, or props.`
       : '',
     input.reserveSpace && NEGATIVE_SPACE_HINTS[input.layout]
-      ? `Overlay composition requirement: ${NEGATIVE_SPACE_HINTS[input.layout]}`
+      ? `Framing & empty backdrop requirement: ${NEGATIVE_SPACE_HINTS[input.layout]}`
       : '',
     input.embedText && input.headline
       ? `IN-IMAGE ARABIC TEXT REQUESTED: The user explicitly wants the exact Arabic text "${input.headline}" rendered inside the artwork${input.subline ? ` and smaller line "${input.subline}"` : ''}. Keep the Arabic words inside quotes verbatim (do NOT translate those quoted words to English), while writing the rest of the visual description in vivid English.`
-      : 'NO IN-IMAGE TEXT: Keep the entire scene completely free of written words, fake letters, logos, phone numbers, or watermarks so clean Arabic typography can be overlaid afterward.',
+      : 'PURE VISUAL ONLY (NO WRITTEN ELEMENTS): Every output prompt MUST describe pure photography/artwork with blank empty surfaces ONLY. NEVER include the words "text", "headline", "subline", "title", "typography", "font", "letters", "words", "Arabic", "calligraphy", "logo", "overlay", "banner text", "caption", or "watermark" inside ANY prompt string — because FLUX.2 literally hallucinates gibberish letters whenever those words appear! Even blank walls, storefronts, t-shirts, and bottles must be described as completely plain and blank.',
     refs.length > 0
       ? `${refs.length} reference image(s) are attached and will be passed directly to FLUX.2 as image 0${refs.length > 1 ? `..image ${refs.length - 1}` : ''}. Explicitly instruct FLUX.2 to preserve the exact key subject/product/logo/identity from image 0${refs.length > 1 ? ' and combine relevant style/elements from the other attached image(s)' : ''} while fulfilling the user request.`
       : '',
@@ -181,10 +183,10 @@ async function enhancePromptsWithGemini(apiKey, input, refs) {
     'CRITICAL RULES:',
     '- Return ONLY valid JSON: {"prompts": ["..."]}',
     `- The "prompts" array must contain exactly ${count} non-empty string(s).`,
-    '- Understand Arabic dialects (including Egyptian Arabic) accurately — never misinterpret idioms or trade terms (e.g., مطبعة = print shop, تيشيرتات = t-shirts, واجهات = storefronts/signage, كلادينج = cladding signage, استيكر = vinyl stickers, بنر = vinyl banners, يفط = illuminated signs, كروت = business cards, دعاية وإعلان = advertising & signage).',
-    '- Make the visual direction genuinely elevated, modern, and tailored for Arabic brands (clean RTL-friendly visual balance, natural realistic textures, editorial camera optics like 50mm or 85mm lens, shallow depth of field, rich lighting).',
+    '- Understand Arabic dialects (including Egyptian Arabic) accurately — never misinterpret idioms or trade terms (e.g., مطبعة = print studio, تيشيرتات = plain cotton t-shirts, واجهات = modern architectural aluminum cladding storefronts, كلادينج = sleek brushed metal cladding facade, استيكر = glossy vinyl rolls/samples, بنر = wide-format print materials, يفط = sleek blank illuminated lightboxes, دعاية وإعلان = commercial production studio).',
+    '- Make the visual direction genuinely elevated, modern, and tailored for Middle Eastern commercial brands (editorial camera optics like 50mm or 85mm lens, shallow depth of field, rich sculptural lighting, tactile realistic surfaces).',
     '- Describe concrete visual details, lighting, lens, materials, and color harmony (under 620 chars each).',
-    '- Never mention negative prompts ("no blur", "no ugly") — describe only what IS in the image positively.',
+    '- Describe ONLY what is visually present — never write negative commands like "no text", "no words", or "no blur".',
   ].filter(Boolean).join('\n');
 
   const parts = [{ text: instruction }];
@@ -222,7 +224,18 @@ async function enhancePromptsWithGemini(apiKey, input, refs) {
       if (Array.isArray(parsed?.prompts) && parsed.prompts.length >= count) {
         const list = parsed.prompts
           .slice(0, count)
-          .map((p) => String(p || '').trim())
+          .map((p) => {
+            let text = String(p || '').trim();
+            if (!input.embedText) {
+              text = text
+                .replace(/\b(?:reserved |clean |empty |blank )?(?:for|suited for|suitable for)\s+(?:an?\s+|right-to-left\s+|rtl\s+|centered\s+)?(?:arabic\s+)?(?:headline|subline|text|typography|title|caption|overlay|calligraphy|words?|letters?)\b[^.,;]*/gi, '')
+                .replace(/\b(?:no|without|free of)\s+(?:text|words?|letters?|typography|watermarks?|logos?|arabic|calligraphy|writing|captions?)\b[^.,;]*/gi, '')
+                .replace(/\s{2,}/g, ' ')
+                .replace(/\s+([.,;])/g, '$1')
+                .trim();
+            }
+            return text;
+          })
           .filter(Boolean);
         if (list.length === count) return list;
       }
