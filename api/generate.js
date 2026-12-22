@@ -132,15 +132,17 @@ function friendlyCloudflareError(status, msg) {
   if (status === 404 || /No route|not found|does not exist/i.test(m)) {
     return `تعذر الوصول لموديل Cloudflare (${CF_MODEL}). تأكد من CF_ACCOUNT_ID وصحة اسم الموديل.`;
   }
+  if (/NSFW|8007/i.test(m)) {
+    return 'رفض فلتر الأمان وصف الصورة. جرّب صياغة وصف أوضح وأكثر تفصيلاً ثم أعد المحاولة.';
+  }
   return `خطأ من Cloudflare (${status}): ${m.slice(0, 220) || 'تعذر توليد الصورة'}`;
 }
 
-async function generateOne(accountId, token, promptText, seed) {
+async function generateOne(accountId, token, promptText) {
   const url = `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(accountId)}/ai/run/${CF_MODEL}`;
   const payload = {
     prompt: promptText.slice(0, 2000),
     steps: CF_STEPS,
-    seed,
   };
 
   const res = await fetch(url, {
@@ -231,10 +233,9 @@ module.exports = async (req, res) => {
   );
 
   const prompts = enhancedPrompts || DIRECTIONS.map((d) => buildFallbackPrompt(input, d));
-  const baseSeed = Math.floor(Math.random() * 900000) + 1000;
 
   const results = await Promise.allSettled(
-    prompts.map((p, idx) => generateOne(accountId, apiToken, p, baseSeed + idx * 137))
+    prompts.map((p) => generateOne(accountId, apiToken, p))
   );
 
   const images = results.filter((x) => x.status === 'fulfilled').map((x) => x.value);
