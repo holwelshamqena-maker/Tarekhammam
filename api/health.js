@@ -14,6 +14,6 @@ module.exports = (req, res) => {
       apiToken: hasApiToken,
     },
     gemini: hasGemini,
-    model: (process.env.CF_IMAGE_MODEL || '@cf/black-forest-labs/flux-1-schnell').trim(),
+    model: (process.env.CF_IMAGE_MODEL || '@cf/black-forest-labs/flux-2-klein-4b').trim(),
   });
 };
