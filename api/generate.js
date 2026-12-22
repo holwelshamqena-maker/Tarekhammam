@@ -127,11 +127,20 @@ function buildPrintBannerFallback(input) {
   const sizeNote = input.sizeLabel || `${input.aspectW}:${input.aspectH}`;
 
   if (input.isEdit) {
+    const strict = input.preserveMode !== 'balanced';
+    const regionLine = input.regionHint
+      ? `TARGET EDIT AREA ON THE DESIGN: Apply the modification specifically inside ${input.regionHint}, keeping everything outside that region intact.`
+      : '';
+    const preserveLine = strict
+      ? 'STRICT IN-DESIGN PRESERVATION: Keep 95%+ of the attached original design identical (exact same background, lighting, colors, product photos, logo, layout, and all other untouched Arabic text). Integrate the requested change natively into the existing design style (matching its typography, glow, stroke, metallic gradient, and layout harmony — NEVER paste an ugly plain black rectangle bar over the artwork!).'
+      : 'BALANCED IN-DESIGN EDIT: Keep the core brand identity, color palette, visuals, and existing text of the attached design while cleanly adjusting layout spacing to integrate the requested edit naturally inside the artwork.';
     return Array.from({ length: input.count }, (_, i) => [
-      `Edit the attached flat 2D print-ready Arabic ${prod.name} (${sizeNote}) according to the client's exact instruction: ${input.prompt}.`,
-      'Keep it strictly a flat full-bleed print-ready graphic file (NO 3D mockup angle, NO table/background scene), preserving unchanged elements and sharp commercial print clarity.',
-      'Render every Arabic word, name, specialty, price, or phone number with 100% accurate, bold, cleanly connected right-to-left Arabic commercial typography.',
-      i > 0 ? 'Refine the graphic balance with a slightly fresher visual variation while fulfilling the exact edit.' : '',
+      `Seamlessly edit the attached flat 2D print-ready Arabic ${prod.name} (${sizeNote}) directly inside the existing design according to this exact client instruction: "${input.prompt}".`,
+      regionLine,
+      preserveLine,
+      'Keep it strictly a flat full-bleed print-ready graphic file (NO 3D mockup angle, NO table/background scene).',
+      'Render every Arabic word, name, specialty, price, or phone number VERBATIM with 100% accurate, bold, cleanly connected right-to-left Arabic commercial typography matching the design.',
+      i > 0 ? 'Offer a slightly cleaner typographic placement while preserving the exact same original design.' : '',
     ].filter(Boolean).join(' '));
   }
 
@@ -156,6 +165,14 @@ async function enhancePrintPromptsWithGemini(apiKey, input, refs) {
   const historyNote = input.historySummary
     ? `Recent conversation context:\n${input.historySummary}\n`
     : '';
+  const regionNote = input.regionHint
+    ? `USER-MARKED TARGET REGION ON THE DESIGN: ${input.regionHint} (apply the edit specifically there and keep everything else untouched).`
+    : '';
+  const strictNote = input.isEdit
+    ? (input.preserveMode === 'balanced'
+        ? 'EDIT FIDELITY: Balanced — keep the same design identity/colors/elements and adjust spacing cleanly to fit the edit naturally inside the artwork.'
+        : 'EDIT FIDELITY: STRICT — preserve 95%+ of the attached design identically (same background, graphics, products, colors, lighting, and untouched Arabic texts). Blend any new/edited text directly into the existing design style (matching font weight, color, outline/glow, and alignment — NEVER add a crude plain black overlay box).')
+    : '';
 
   const instruction = [
     'You are an elite Arab commercial print graphic designer & creative director for a professional print shop in Egypt/Middle East.',
@@ -165,10 +182,12 @@ async function enhancePrintPromptsWithGemini(apiKey, input, refs) {
     `EXACT TARGET PRINT DIMENSIONS: ${sizeNote} (aspect ratio ${input.aspectW}:${input.aspectH})`,
     `PRODUCT DESIGN SPECIFICATION: ${prod.guide}`,
     input.isEdit
-      ? `EDIT MODE: Modify the attached flat print design according to: ${input.prompt}`
+      ? `IN-DESIGN EDIT MODE: Modify the attached flat print design directly inside the artwork according to: ${input.prompt}`
       : `NEW PRINT DESIGN REQUEST: ${input.prompt}`,
+    regionNote,
+    strictNote,
     refs.length > 0
-      ? `${refs.length} image(s) attached (${input.isEdit ? 'first image is the existing print artwork to edit' : 'client logo/product photo to incorporate cleanly'}).`
+      ? `${refs.length} image(s) attached (${input.isEdit ? 'first image is the exact existing print artwork to edit in-place' : 'client logo/product photo to incorporate cleanly'}).`
       : '',
     '',
     'CRITICAL RULES:',
@@ -356,9 +375,11 @@ module.exports = async (req, res) => {
   const count = Math.min(2, Math.max(1, Number.parseInt(body.count || '1', 10) || 1));
   const refs = parseReferences(body);
   const isEdit = Boolean(body.isEdit);
+  const preserveMode = body.preserveMode === 'balanced' ? 'balanced' : 'strict';
+  const regionHint = String(body.regionHint || '').trim().slice(0, 300);
   const historySummary = String(body.historySummary || '').trim().slice(0, 1200);
 
-  const input = { prompt, productType, aspectW, aspectH, sizeLabel, count, isEdit, historySummary };
+  const input = { prompt, productType, aspectW, aspectH, sizeLabel, count, isEdit, preserveMode, regionHint, historySummary };
 
   const enhancedResult = await enhancePrintPromptsWithGemini(
     (process.env.GEMINI_API_KEY || '').trim(),
