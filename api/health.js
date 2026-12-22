@@ -1,33 +1,43 @@
 const MODELS = [
   {
-    id: '@cf/black-forest-labs/flux-2-klein-9b',
-    key: 'klein-9b',
-    label: 'FLUX.2 [klein] 9B',
-    badge: 'موصى به — جودة عالية',
-    freeHint: '~7 صور/يوم مجاناً (دقة أعلى وتفاصيل أدق)',
-  },
-  {
     id: '@cf/black-forest-labs/flux-2-klein-4b',
     key: 'klein-4b',
     label: 'FLUX.2 [klein] 4B',
-    badge: 'الأسرع — رصيد كبير',
-    freeHint: '~95 صورة/يوم مجاناً (مثالي للتجارب السريعة)',
+    badge: 'الأسرع • رصيد كبير',
+    freeHint: '~95 صورة/يوم مجاناً + دعم صور مرجعية',
+  },
+  {
+    id: '@cf/black-forest-labs/flux-1-schnell',
+    key: 'schnell',
+    label: 'FLUX.1 [schnell]',
+    badge: 'الأوفر للرصيد',
+    freeHint: '~170+ صورة/يوم مجاناً (سرعة فائقة)',
+  },
+  {
+    id: '@cf/black-forest-labs/flux-2-klein-9b',
+    key: 'klein-9b',
+    label: 'FLUX.2 [klein] 9B',
+    badge: 'جودة عالية',
+    freeHint: '~7 صور/يوم مجاناً أو بدون حد على Workers Paid',
   },
   {
     id: '@cf/black-forest-labs/flux-2-dev',
     key: 'dev',
     label: 'FLUX.2 [dev] 32B',
-    badge: 'الاحترافي الأعلى',
-    freeHint: '~3–5 صور/يوم مجاناً (أعلى واقعية + دعم نصوص متعددة اللغات)',
+    badge: 'الاحترافي 32B',
+    freeHint: 'أعلى واقعية + دعم نصوص متعددة اللغات',
   },
 ];
 
 const DEFAULT_MODEL = (
-  process.env.CF_IMAGE_MODEL || '@cf/black-forest-labs/flux-2-klein-9b'
+  process.env.CF_IMAGE_MODEL || '@cf/black-forest-labs/flux-2-klein-4b'
 ).trim();
 
 module.exports = (req, res) => {
   res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+
   const hasAccountId = Boolean((process.env.CF_ACCOUNT_ID || '').trim());
   const hasApiToken = Boolean((process.env.CF_API_TOKEN || '').trim());
   const hasGemini = Boolean((process.env.GEMINI_API_KEY || '').trim());
@@ -37,6 +47,7 @@ module.exports = (req, res) => {
     ok: true,
     ready,
     provider: 'cloudflare',
+    supportsEnhanceOnly: true,
     cloudflare: {
       accountId: hasAccountId,
       apiToken: hasApiToken,
