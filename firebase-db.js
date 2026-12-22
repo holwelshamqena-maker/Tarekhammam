@@ -11,6 +11,7 @@ import {
   setDoc,
   deleteDoc,
   getDocs,
+  getDocsFromServer,
   onSnapshot,
   query,
   orderBy,
@@ -230,19 +231,76 @@ function trimCloudDocUnderLimit(cloudDoc) {
 // =========================================================================
 // Public Cloud + Local Project Archive API
 // =========================================================================
+async function probeFirestoreHealth() {
+  if (!navigator.onLine) {
+    return { ok: false, state: 'offline', label: 'وضع محلي (بدون إنترنت)', code: 'offline' };
+  }
+  const url = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(FIREBASE_CONFIG.projectId)}/databases/(default)/documents/${encodeURIComponent(COLLECTION_NAME)}?pageSize=1&key=${encodeURIComponent(FIREBASE_CONFIG.apiKey)}`;
+  try {
+    const r = await fetch(url, { signal: AbortSignal.timeout(7000) });
+    if (r.ok) return { ok: true, state: 'synced', label: 'متصل بـ Firebase' };
+    const j = await r.json().catch(() => null);
+    const msg = String(j?.error?.message || '').toLowerCase();
+    const reason = String(j?.error?.details?.[0]?.reason || '').toUpperCase();
+    if (r.status === 404 || msg.includes('does not exist') || reason === 'ACCESS_DENIED' || msg.includes('permission denied on the service') || msg.includes('has not been used') || msg.includes('disabled')) {
+      return {
+        ok: false,
+        state: 'rules-needed',
+        label: '⚠ يلزم إنشاء وتفعيل Firestore في Firebase',
+        code: 'firestore-not-enabled',
+      };
+    }
+    if (r.status === 403 || msg.includes('insufficient permissions') || msg.includes('permission_denied')) {
+      return {
+        ok: false,
+        state: 'rules-needed',
+        label: '⚠ يلزم تفعيل قواعد Firestore',
+        code: 'permission-denied',
+      };
+    }
+    return { ok: false, state: 'offline', label: `تعذر الاتصال بـ Firebase (${r.status})`, code: String(r.status) };
+  } catch {
+    return { ok: false, state: 'offline', label: 'حفظ محلي نشط (تعذر الوصول لـ Firebase)', code: 'network' };
+  }
+}
+
+let cloudWritableConfirmed = null; // null = unknown, true = confirmed server ok, false = server blocked/not created
+
 function classifyFirebaseError(err) {
   const code = String(err?.code || '').toLowerCase();
   const msg = String(err?.message || '').toLowerCase();
-  if (code.includes('permission-denied') || msg.includes('missing or insufficient permissions')) {
-    return { state: 'rules-needed', label: 'يلزم تفعيل قواعد Firestore', code: 'permission-denied' };
+  if (msg.includes('permission denied on the service') || msg.includes('access_denied') || code.includes('not-found') || msg.includes('database (default) does not exist')) {
+    return { state: 'rules-needed', label: '⚠ يلزم إنشاء وتفعيل Firestore في Firebase', code: 'firestore-not-enabled' };
   }
-  if (code.includes('not-found') || msg.includes('database (default) does not exist')) {
-    return { state: 'rules-needed', label: 'يلزم إنشاء قاعدة Firestore', code: 'not-found' };
+  if (code.includes('permission-denied') || msg.includes('missing or insufficient permissions')) {
+    return { state: 'rules-needed', label: '⚠ يلزم تفعيل قواعد Firestore', code: 'permission-denied' };
   }
   if (code.includes('unavailable') || msg.includes('offline') || !navigator.onLine) {
     return { state: 'offline', label: 'وضع محلي (بدون إنترنت)', code: 'offline' };
   }
-  return { state: 'offline', label: 'حفظ محلي نشط', code: code || 'unknown' };
+  return { state: 'offline', label: 'حفظ محلي فقط (تعذر المزامنة السحابية)', code: code || 'unknown' };
+}
+
+async function ensureDocUnderLimit(cloudDoc) {
+  let docObj = trimCloudDocUnderLimit(cloudDoc);
+  const jsonLen = (obj) => new TextEncoder().encode(JSON.stringify(obj)).length;
+  if (jsonLen(docObj) <= 820_000) return docObj;
+
+  // Aggressive pass: recompress any remaining inline data URL image to compact preview under 760KB
+  const clone = structuredClone(docObj);
+  if (clone.thumbnail && String(clone.thumbnail).startsWith('data:')) {
+    clone.thumbnail = await compressDataUrl(clone.thumbnail, 240, 0.6);
+  }
+  for (const m of clone.messages || []) {
+    if (Array.isArray(m.images)) {
+      for (let k = 0; k < m.images.length; k++) {
+        if (String(m.images[k]).startsWith('data:')) {
+          m.images[k] = await compressDataUrl(m.images[k], 720, 0.62);
+        }
+      }
+    }
+  }
+  return clone;
 }
 
 export async function saveProjectToCloudAndLocal(project, onStatus) {
@@ -257,6 +315,7 @@ export async function saveProjectToCloudAndLocal(project, onStatus) {
     thumbnail: thumbDataUrl,
     createdAt: project.createdAt || Date.now(),
     updatedAt: project.updatedAt || Date.now(),
+    synced: false,
   };
 
   // Always persist locally immediately so user never waits or loses work
@@ -264,7 +323,17 @@ export async function saveProjectToCloudAndLocal(project, onStatus) {
 
   if (!db) {
     onStatus?.({ state: 'offline', label: 'حفظ محلي فقط' });
-    return { ...localRecord, synced: false };
+    return localRecord;
+  }
+
+  // Verify Firestore is actually enabled & writable on Google servers (never lie with local pending writes!)
+  if (cloudWritableConfirmed !== true) {
+    const health = await probeFirestoreHealth();
+    cloudWritableConfirmed = health.ok;
+    if (!health.ok) {
+      onStatus?.(health);
+      return localRecord;
+    }
   }
 
   onStatus?.({ state: 'syncing', label: 'جاري الحفظ في قاعدة البيانات…' });
@@ -314,8 +383,11 @@ export async function saveProjectToCloudAndLocal(project, onStatus) {
       messages: cloudMessages,
     };
 
-    const safeCloudDoc = trimCloudDocUnderLimit(rawCloudDoc);
-    await setDoc(doc(db, COLLECTION_NAME, localRecord.id), safeCloudDoc, { merge: true });
+    const safeCloudDoc = await ensureDocUnderLimit(rawCloudDoc);
+    await Promise.race([
+      setDoc(doc(db, COLLECTION_NAME, localRecord.id), safeCloudDoc, { merge: true }),
+      new Promise((_, reject) => setTimeout(() => reject(new Error('firestore-write-timeout')), 10000)),
+    ]);
 
     const syncedRecord = { ...localRecord, synced: true };
     await saveLocalProject(syncedRecord);
@@ -323,20 +395,41 @@ export async function saveProjectToCloudAndLocal(project, onStatus) {
     return syncedRecord;
   } catch (err) {
     console.warn('Firestore save error:', err);
+    cloudWritableConfirmed = false;
     onStatus?.(classifyFirebaseError(err));
-    return { ...localRecord, synced: false };
+    return localRecord;
   }
+}
+
+export async function syncAllLocalToCloud(onStatus) {
+  const health = await probeFirestoreHealth();
+  cloudWritableConfirmed = health.ok;
+  if (!health.ok) {
+    onStatus?.(health);
+    return { ok: false, uploaded: 0, status: health };
+  }
+  const local = await loadLocalProjects();
+  const unsynced = local.filter((p) => !p.synced);
+  let uploaded = 0;
+  for (const proj of unsynced) {
+    const res = await saveProjectToCloudAndLocal(proj, onStatus);
+    if (res.synced) uploaded++;
+  }
+  return { ok: true, uploaded, total: local.length };
 }
 
 export async function renameProjectEverywhere(project, newTitle, onStatus) {
   const updated = { ...project, title: newTitle, updatedAt: Date.now() };
   await saveLocalProject(updated);
-  if (db) {
+  if (db && cloudWritableConfirmed !== false) {
     try {
-      await setDoc(doc(db, COLLECTION_NAME, project.id), {
-        title: newTitle,
-        updatedAt: updated.updatedAt,
-      }, { merge: true });
+      await Promise.race([
+        setDoc(doc(db, COLLECTION_NAME, project.id), {
+          title: newTitle,
+          updatedAt: updated.updatedAt,
+        }, { merge: true }),
+        new Promise((_, reject) => setTimeout(() => reject(new Error('firestore-write-timeout')), 8000)),
+      ]);
       updated.synced = true;
       await saveLocalProject(updated);
       onStatus?.({ state: 'synced', label: 'متصل بـ Firebase • تم تحديث الاسم' });
@@ -349,9 +442,12 @@ export async function renameProjectEverywhere(project, newTitle, onStatus) {
 
 export async function deleteProjectEverywhere(projectId, onStatus) {
   await deleteLocalProject(projectId);
-  if (db) {
+  if (db && cloudWritableConfirmed !== false) {
     try {
-      await deleteDoc(doc(db, COLLECTION_NAME, projectId));
+      await Promise.race([
+        deleteDoc(doc(db, COLLECTION_NAME, projectId)),
+        new Promise((_, reject) => setTimeout(() => reject(new Error('firestore-delete-timeout')), 8000)),
+      ]);
       onStatus?.({ state: 'synced', label: 'متصل بـ Firebase • السحابة مفعّلة' });
     } catch (err) {
       onStatus?.(classifyFirebaseError(err));
@@ -367,7 +463,6 @@ function mergeProjects(localList, cloudList) {
   for (const cloudItem of cloudList) {
     const existing = map.get(cloudItem.id);
     if (!existing || (cloudItem.updatedAt || 0) >= (existing.updatedAt || 0)) {
-      // Preserve local full-res images if cloud trimmed older inline data URLs
       const merged = { ...cloudItem, synced: true };
       if (existing && (!merged.messages?.length) && existing.messages?.length) {
         merged.messages = existing.messages;
@@ -379,53 +474,74 @@ function mergeProjects(localList, cloudList) {
 }
 
 export function subscribeProjectsArchive(onProjectsUpdate, onStatus) {
-  let localCache = [];
+  let unsubscribe = () => {};
+  let stopped = false;
 
-  // 1) Immediately paint local cache
+  // 1) Immediately paint local cache so user sees local work in 0ms
   loadLocalProjects().then((local) => {
-    localCache = local;
-    onProjectsUpdate(localCache);
+    if (!stopped) onProjectsUpdate(local);
   });
 
   if (!db) {
     onStatus?.({ state: 'offline', label: 'حفظ محلي فقط' });
-    return () => {};
+    return () => { stopped = true; };
   }
 
-  onStatus?.({ state: 'syncing', label: 'جاري الاتصال بقاعدة بيانات Firebase…' });
+  onStatus?.({ state: 'syncing', label: 'جاري التحقق من قاعدة بيانات Firebase…' });
 
-  const q = query(collection(db, COLLECTION_NAME), orderBy('updatedAt', 'desc'), limit(120));
-  const unsubscribe = onSnapshot(
-    q,
-    async (snap) => {
-      const cloudItems = [];
-      snap.forEach((docSnap) => {
-        const d = docSnap.data();
-        if (d && d.id) cloudItems.push({ ...d, synced: true });
-      });
-
-      const localNow = await loadLocalProjects();
-      const merged = mergeProjects(localNow, cloudItems);
-      localCache = merged;
-
-      // Cache synced cloud items locally for instant next visit
-      for (const item of cloudItems) {
-        await saveLocalProject(item);
-      }
-
-      onStatus?.({
-        state: 'synced',
-        label: `متصل بـ Firebase (${cloudItems.length} مشروع محفوظ)`,
-      });
-      onProjectsUpdate(merged);
-    },
-    (err) => {
-      console.warn('Firestore snapshot error:', err);
-      onStatus?.(classifyFirebaseError(err));
+  // 2) Verify REAL server health first so we NEVER show a fake green dot from empty local cache!
+  probeFirestoreHealth().then(async (health) => {
+    if (stopped) return;
+    cloudWritableConfirmed = health.ok;
+    if (!health.ok) {
+      onStatus?.(health);
+      return;
     }
-  );
 
-  return unsubscribe;
+    // Firestore server IS truly alive! Subscribe to live server updates
+    const q = query(collection(db, COLLECTION_NAME), orderBy('updatedAt', 'desc'), limit(120));
+    unsubscribe = onSnapshot(
+      q,
+      { includeMetadataChanges: true },
+      async (snap) => {
+        if (stopped) return;
+        // Ignore pure local-cache / pending-write events for cloud status truth
+        const isServerConfirmed = !snap.metadata.fromCache && !snap.metadata.hasPendingWrites;
+        const cloudItems = [];
+        snap.forEach((docSnap) => {
+          const d = docSnap.data();
+          if (d && d.id) cloudItems.push({ ...d, synced: isServerConfirmed });
+        });
+
+        const localNow = await loadLocalProjects();
+        const merged = mergeProjects(localNow, cloudItems);
+
+        if (isServerConfirmed) {
+          for (const item of cloudItems) {
+            await saveLocalProject({ ...item, synced: true });
+          }
+          onStatus?.({
+            state: 'synced',
+            label: `متصل بـ Firebase (${cloudItems.length} مشروع محفوظ)`,
+          });
+        }
+        onProjectsUpdate(merged);
+      },
+      (err) => {
+        console.warn('Firestore snapshot error:', err);
+        cloudWritableConfirmed = false;
+        onStatus?.(classifyFirebaseError(err));
+      }
+    );
+
+    // Auto-push any unsynced local projects from previous sessions up to Firestore!
+    syncAllLocalToCloud(onStatus).catch(() => {});
+  });
+
+  return () => {
+    stopped = true;
+    try { unsubscribe(); } catch {}
+  };
 }
 
 export async function forceRefreshFromCloud(onStatus) {
@@ -433,10 +549,21 @@ export async function forceRefreshFromCloud(onStatus) {
     onStatus?.({ state: 'offline', label: 'حفظ محلي فقط' });
     return await loadLocalProjects();
   }
-  onStatus?.({ state: 'syncing', label: 'جاري تحديث المشروعات من السحابة…' });
+  onStatus?.({ state: 'syncing', label: 'جاري التحقق وتحديث المشروعات من السحابة…' });
+  const health = await probeFirestoreHealth();
+  cloudWritableConfirmed = health.ok;
+  if (!health.ok) {
+    onStatus?.(health);
+    return await loadLocalProjects();
+  }
   try {
+    // Push any local-only projects first, then fetch authoritative server list!
+    await syncAllLocalToCloud(onStatus);
     const q = query(collection(db, COLLECTION_NAME), orderBy('updatedAt', 'desc'), limit(120));
-    const snap = await getDocs(q);
+    const snap = await Promise.race([
+      getDocsFromServer(q),
+      new Promise((_, reject) => setTimeout(() => reject(new Error('firestore-read-timeout')), 10000)),
+    ]);
     const cloudItems = [];
     snap.forEach((docSnap) => {
       const d = docSnap.data();
@@ -448,6 +575,7 @@ export async function forceRefreshFromCloud(onStatus) {
     onStatus?.({ state: 'synced', label: `متصل بـ Firebase (${cloudItems.length} مشروع محفوظ)` });
     return merged;
   } catch (err) {
+    cloudWritableConfirmed = false;
     onStatus?.(classifyFirebaseError(err));
     return await loadLocalProjects();
   }

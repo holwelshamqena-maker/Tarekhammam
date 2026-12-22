@@ -861,8 +861,12 @@ body{overflow:hidden}
     </div>
     <div class="modal-body" style="font-size:13px;line-height:1.75;color:var(--ink-2)">
       <div id="cloudModalStatus" style="padding:10px 13px;border-radius:11px;background:var(--sidebar);border:1px solid var(--line);margin-bottom:14px;font-weight:700"></div>
-      <p style="margin:0 0 8px">المنصة مربوطة بمشروعك <b><code>matbaamaker</code></b> على Firebase لحفظ كل المشروعات القديمة سحابياً ومزامنتها بين الكمبيوتر والموبايل، مع نسخة محلية تلقائية على جهازك.</p>
-      <p style="margin:0 0 6px"><b>لو ظهرت رسالة «يلزم تفعيل قواعد Firestore»</b>، افتح <a href="https://console.firebase.google.com/project/matbaamaker/firestore/rules" target="_blank" rel="noopener" style="color:var(--brand);font-weight:700">Firebase Console → Firestore → Rules</a> وتأكد من تفعيل Firestore Database ثم الصق هذه القواعد واضغط <b>Publish</b>:</p>
+      <p style="margin:0 0 8px">المنصة مربوطة بمشروعك <b><code>matbaamaker</code></b> على Firebase لحفظ كل المشروعات القديمة سحابياً ومزامنتها تلقائياً بين أي متصفح أو جهاز.</p>
+      <div style="padding:10px 12px;border-radius:11px;background:#fffbeb;border:1px solid #fde68a;color:#92400e;margin-bottom:11px;font-size:12.5px">
+        <b>خطوتين بس لمرة واحدة لتفعيل الحفظ بين المتصفحات:</b><br>
+        1) افتح <a href="https://console.firebase.google.com/project/matbaamaker/firestore" target="_blank" rel="noopener" style="color:#9f1252;font-weight:800;text-decoration:underline">لوحة Firestore لمشروعك matbaamaker</a> واضغط <b>Create database</b> ← اختر <b>Start in test mode</b> ← اضغط <b>Create</b>.<br>
+        2) من تبويب <a href="https://console.firebase.google.com/project/matbaamaker/firestore/rules" target="_blank" rel="noopener" style="color:#9f1252;font-weight:800;text-decoration:underline">Rules</a> الصق القواعد أدناه واضغط <b>Publish</b> حتى تستمر المزامنة دائماً بدون انتهاء بعد 30 يوماً:
+      </div>
       <div class="code-block" id="firestoreRulesCode">rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -873,6 +877,7 @@ service cloud.firestore {
 }</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
         <button type="button" class="ba-btn primary" id="copyRulesBtn">نسخ قواعد Firestore</button>
+        <button type="button" class="ba-btn edit-brand" id="pushLocalCloudBtn">☁↑ رفع المشاريع المحلية للسحابة</button>
         <button type="button" class="ba-btn" id="retryCloudBtn">إعادة اختبار الاتصال الآن ↻</button>
       </div>
     </div>
@@ -1941,10 +1946,24 @@ async function triggerCloudRefresh() {
   allChats = merged;
   renderChatList();
   if ($('#archiveModal').classList.contains('open')) renderArchiveModal();
-  toast('تم تحديث أرشيف المشروعات من Firebase');
+  if ($('#cloudModal').classList.contains('open')) {
+    $('#cloudModalStatus').textContent = `الحالة الحالية: ${cloudState.label}`;
+  }
+  toast(cloudState.state === 'synced' ? 'تمت المزامنة مع Firebase بنجاح ☁' : cloudState.label);
 }
 $('#syncCloudBtn').onclick = triggerCloudRefresh;
 $('#retryCloudBtn').onclick = triggerCloudRefresh;
+$('#pushLocalCloudBtn').onclick = async () => {
+  if (!dbModule) { toast('العمل حالياً في الوضع المحلي'); return; }
+  const res = await dbModule.syncAllLocalToCloud(updateCloudStatusUI);
+  $('#cloudModalStatus').textContent = `الحالة الحالية: ${cloudState.label}`;
+  if (!res.ok) {
+    toast(cloudState.label || 'يلزم إنشاء وتفعيل Firestore أولاً');
+    return;
+  }
+  await triggerCloudRefresh();
+  toast(res.uploaded > 0 ? `تم رفع ${res.uploaded} مشروع محلي إلى Firebase بنجاح ☁` : 'جميع مشاريعك متزامنة بالفعل مع Firebase ☁');
+};
 
 // =========================================================================
 // Composer Inputs, Attachments & Lightbox
