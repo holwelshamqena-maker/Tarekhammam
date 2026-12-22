@@ -1,8 +1,10 @@
-# Banrify AI + Gemini على Vercel
+# Banrify AI — مجاني بدون فيزا (Cloudflare Workers AI + Vercel)
 
-## 1) نشر هذا المجلد على Vercel
+هذا المشروع يولّد **3 تصاميم بنرات حقيقية مجاناً** باستخدام **Cloudflare Workers AI** بموديل `FLUX.1 [schnell]` (رصيد مجاني يتجدد يومياً: `10,000 Neurons/يوم` بدون بطاقة بنكية).
 
-يجب أن تكون بنية المستودع هكذا (مجلد `api` ضروري، وبدونه يظهر خطأ 404):
+كما يستخدم مفتاح `GEMINI_API_KEY` (إن كان مضافاً — باقة النصوص مجانية) لتحويل الوصف العربي والصورة المرجعية إلى أوصاف إنجليزية احترافية تعطي نتائج أدق.
+
+## بنية المشروع
 
 ```text
 api/generate.js
@@ -12,53 +14,46 @@ package.json
 index.html
 ```
 
-ارفع محتويات هذا المجلد إلى مستودع GitHub جديد، ثم في Vercel اختر:
+## خطوات التشغيل (مرة واحدة فقط — مجاناً بدون فيزا)
 
-`Add New → Project → Import` ثم اختر المستودع واضغط `Deploy`.
+### 1) اجلب مفتاحين من Cloudflare
+1. اعمل حساب مجاني على: https://dash.cloudflare.com/sign-up (بدون فيزا).
+2. من القائمة الجانبية ادخل على **AI → Workers AI**.
+3. اضغط **Use REST API**:
+   - انسخ **`Account ID`** (ده قيمة `CF_ACCOUNT_ID`).
+   - اضغط **Create a Workers AI API Token** وانسخ الـ Token (ده قيمة `CF_API_TOKEN`).
 
-## 2) إضافة مفتاح Gemini
+### 2) أضف المفتاحين في Vercel
+في لوحة تحكم Vercel افتح المشروع ثم:
 
-في Vercel افتح:
+`Settings → Environment Variables`
 
-`Project → Settings → Environment Variables`
+أضف المتغيرين التاليين:
 
-أضف:
+| Key | Value |
+| --- | --- |
+| `CF_ACCOUNT_ID` | الـ Account ID من Cloudflare |
+| `CF_API_TOKEN` | الـ API Token من Cloudflare |
 
-```text
-Key: GEMINI_API_KEY
-Value: مفتاح Gemini الجديد
-```
+*(اختياري)* لو مفتاح `GEMINI_API_KEY` مضاف بالفعل، سيُستخدم تلقائياً لتحسين الوصف العربي وقراءة الصورة المرجعية.
 
-ثم اذهب إلى `Deployments` واضغط `Redeploy`.
+*(اختياري)* لتغيير عدد الخطوات أو الموديل:
+- `CF_STEPS`: من `1` إلى `8` (الافتراضي `4` — أسرع ويوفّر الرصيد اليومي).
+- `CF_IMAGE_MODEL`: الافتراضي `@cf/black-forest-labs/flux-1-schnell`.
 
-## 3) اختبار الخدمة
+بعد الحفظ اذهب إلى **Deployments** واضغط **Redeploy** على آخر نشر.
 
+### 3) تأكد إن كل حاجة جاهزة
 افتح:
 
 ```text
 https://اسم-مشروعك.vercel.app/api/health
 ```
 
-ويجب أن تظهر:
+لازم يظهر لك:
 
 ```json
-{"ok":true,"gemini":true}
+{"ok":true,"ready":true,"provider":"cloudflare",...}
 ```
 
-## 4) تعديل موقع GitHub Pages
-
-في ملف `index.html` الخاص بموقع GitHub Pages، ابحث عن:
-
-```js
-const API_BASE=window.BANRIFY_API_URL||'https://ضع-رابط-vercel-هنا.vercel.app';
-```
-
-واستبدل الرابط برابط مشروع Vercel الحقيقي، مثل:
-
-```js
-const API_BASE=window.BANRIFY_API_URL||'https://banrify-vercel.vercel.app';
-```
-
-ثم اضغط `Commit changes`.
-
-لا تضع مفتاح Gemini في GitHub أو داخل `index.html`.
+> لا تضع أي مفاتيح أو Tokens داخل GitHub أو داخل `index.html`.
