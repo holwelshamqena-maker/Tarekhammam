@@ -62,11 +62,11 @@ const LITERAL_DIRECTIONS = [
 // IMPORTANT: Never mention "Arabic", "text", "headline", "typography", "overlay", or "words"
 // inside FLUX.2 prompts when overlaying text separately — otherwise FLUX.2 hallucinates fake letters!
 const NEGATIVE_SPACE_HINTS = {
-  bottom: 'Keep the subject framed in the upper two-thirds, leaving the lower third as a smooth, empty, dimly shaded blank gradient backdrop.',
-  top: 'Keep the subject framed in the lower two-thirds, leaving the upper third as a smooth, empty, softly shaded blank backdrop.',
-  side: 'Position the main subject firmly on the left half of the frame, leaving the entire right half as a completely blank, smooth, dimly lit studio backdrop.',
-  center: 'Frame subtle visual details near the outer edges while keeping the center calm, smooth, uncluttered, and softly shadowed.',
-  none: 'Compose a balanced full-frame visual with rich depth across the entire frame.',
+  bottom: 'Frame the main subject slightly above center inside one seamless continuous studio photograph, with calm natural depth extending smoothly down to the bottom edge.',
+  top: 'Frame the main subject slightly below center inside one seamless continuous studio photograph, with calm natural depth extending smoothly up to the top edge.',
+  side: 'Position the main subject on the left half inside one seamless continuous studio photograph, with calm, smooth, softly lit empty space extending naturally across the right half.',
+  center: 'Compose one seamless continuous photograph with balanced architectural details near the outer edges and a calm, softly shaded center.',
+  none: 'Compose one seamless continuous full-frame photograph with rich natural depth throughout.',
 };
 
 function resolveModel(requested) {
