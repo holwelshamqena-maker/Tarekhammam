@@ -1909,29 +1909,47 @@ async function normalizeImageToDataUrl(imgEl) {
   }
 }
 
+async function runSinglePuterImage(promptText, sizeKey, modelId) {
+  const meta = SIZE_MAP[sizeKey] || SIZE_MAP['1080 × 1080'];
+  const supportsRefs = modelId !== 'black-forest-labs/flux-schnell' && refImages.length > 0;
+  const opts = { model: modelId };
+  if (modelId === 'gemini-3.1-flash-image') {
+    opts.provider = 'gemini';
+    opts.aspect_ratio = meta.ratio;
+  } else if (modelId === 'gpt-image-2.6-flare') {
+    opts.provider = 'openai';
+    opts.aspect_ratio = meta.ratio;
+  } else if (modelId === 'black-forest-labs/flux-2-pro') {
+    opts.aspect_ratio = meta.ratio;
+  }
+  if (supportsRefs) {
+    opts.input_images = refImages.slice(0, 4);
+  }
+  const imgEl = await puter.ai.txt2img(promptText, opts);
+  return await normalizeImageToDataUrl(imgEl);
+}
+
 async function generateWithPuter(prompts, sizeKey, modelId) {
   if (typeof puter === 'undefined' || !puter.ai || typeof puter.ai.txt2img !== 'function') {
     throw new Error('مكتبة Puter AI لم تكتمل تحميلها بعد — تحقق من اتصال الإنترنت وأعد المحاولة.');
   }
-  const meta = SIZE_MAP[sizeKey] || SIZE_MAP['1080 × 1080'];
-  const supportsRefs = modelId !== 'black-forest-labs/flux-schnell' && refImages.length > 0;
+
+  // Trigger a single clean sign-in once before parallel requests so the browser never blocks multiple popups
+  if (puter.auth && typeof puter.auth.isSignedIn === 'function' && !puter.auth.isSignedIn()) {
+    setStatus('خطوة سريعة لمرة واحدة: أكمل تسجيل الدخول المجاني في نافذة Puter للتصميم بدون حد يومي…', 'warn', ['تفعيل الوضع غير المحدود ∞']);
+    await puter.auth.signIn();
+  }
 
   const jobs = prompts.map(async (p) => {
-    const opts = { model: modelId };
-    if (modelId === 'gemini-3.1-flash-image') {
-      opts.provider = 'gemini';
-      opts.aspect_ratio = meta.ratio;
-    } else if (modelId === 'gpt-image-2.6-flare') {
-      opts.provider = 'openai';
-      opts.aspect_ratio = meta.ratio;
-    } else if (modelId === 'black-forest-labs/flux-2-pro') {
-      opts.aspect_ratio = meta.ratio;
+    try {
+      return await runSinglePuterImage(p, sizeKey, modelId);
+    } catch (err) {
+      const em = String(err?.message || err?.error?.message || err || '');
+      if (modelId !== 'black-forest-labs/flux-schnell' && !/cancel|closed|auth|denied/i.test(em)) {
+        return await runSinglePuterImage(p, sizeKey, 'black-forest-labs/flux-schnell');
+      }
+      throw err;
     }
-    if (supportsRefs) {
-      opts.input_images = refImages.slice(0, 4);
-    }
-    const imgEl = await puter.ai.txt2img(p, opts);
-    return await normalizeImageToDataUrl(imgEl);
   });
 
   const settled = await Promise.allSettled(jobs);
@@ -2243,20 +2261,26 @@ async function runGeneration(append = false) {
     const cfLabel = MODEL_LABELS[selectedCfModel] || selectedCfModel;
     setStatus(`جاري توليد ${selectedCount} تصميم عبر خادم Cloudflare (${cfLabel})…`, 'warn', [selectedMode === 'exclusive' ? 'إبداعي حصري' : 'مطابق حرفياً']);
 
-    const r = await fetch(API_BASE + '/api/generate', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(inputPayload),
-    });
-    const raw = await r.text();
-    let data;
-    try { data = JSON.parse(raw); } catch {
-      data = { error: 'تعذر قراءة رد خادم Vercel.', quotaExhausted: true };
+    let r = null;
+    let data = null;
+    try {
+      r = await fetch(API_BASE + '/api/generate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(inputPayload),
+      });
+      const raw = await r.text();
+      try { data = JSON.parse(raw); } catch {
+        data = { error: 'تعذر قراءة رد خادم Vercel.', quotaExhausted: true };
+      }
+    } catch {
+      data = { error: 'تعذر الاتصال بخادم Cloudflare/Vercel.', quotaExhausted: true };
     }
 
-    if (!r.ok || data.error) {
+    const isQuotaMsg = /الحد المجاني|الرصيد المجاني|ضغط مؤقت|quota|neurons|rate limit|capacity/i.test(String(data?.error || ''));
+    if (!r || !r.ok || data.error) {
       // Seamless automatic failover to Unlimited Puter AI if enabled!
-      if ($('#autoFallbackPuter').checked && (data.quotaExhausted || r.status === 429 || r.status >= 500)) {
+      if ($('#autoFallbackPuter').checked && (data.quotaExhausted || isQuotaMsg || !r || r.status === 429 || r.status >= 500)) {
         setStatus('انتهى رصيد Cloudflare اليومي — جاري التحويل تلقائياً إلى المحرك غير المحدود (Puter AI) لإكمال التصميم…', 'warn', ['تحويل تلقائي ∞']);
         const fallbackPrompts = Array.isArray(data.prompts) && data.prompts.length >= selectedCount
           ? data.prompts.slice(0, selectedCount)
