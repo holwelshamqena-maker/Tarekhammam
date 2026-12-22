@@ -1,27 +1,35 @@
-// Vercel Serverless Function — يولّد تصميمات حصرية بدقة عالية مجاناً عبر Cloudflare Workers AI (FLUX.2)
-// الموديلات المدعومة:
-//   - @cf/black-forest-labs/flux-2-klein-9b (الافتراضي: جودة عالية وسرعة ممتازة)
-//   - @cf/black-forest-labs/flux-2-klein-4b (الأسرع والأوفر للرصيد المجاني اليومي)
+// Vercel Serverless Function — محرك Banrify Studio Pro لتوليد التصميمات العربية
+// يدعم موديلات Cloudflare Workers AI مع تحويل احتياطي متعدد المراحل:
+//   - @cf/black-forest-labs/flux-2-klein-4b (الافتراضي: سريع وأوفر ~95 صورة/يوم مجاناً)
+//   - @cf/black-forest-labs/flux-1-schnell  (الأوفر ~170+ صورة/يوم مجاناً)
+//   - @cf/black-forest-labs/flux-2-klein-9b (جودة وتفاصيل عالية + صور مرجعية)
 //   - @cf/black-forest-labs/flux-2-dev      (الأقوى 32B، يدعم steps وتعدد اللغات)
-// مع ترجمة/إخراج فني ذكي عبر Gemini (إن وُجد GEMINI_API_KEY) يدعم اللغة العربية وألوان الهوية ومساحات النص.
+// مع وضع enhanceOnly لتحسين الأوصاف العربية عبر Gemini حتى عند التوليد غير المحدود عبر Puter AI.
 
 const crypto = require('crypto');
 
 const ALLOWED_MODELS = new Map([
-  ['klein-9b', '@cf/black-forest-labs/flux-2-klein-9b'],
-  ['@cf/black-forest-labs/flux-2-klein-9b', '@cf/black-forest-labs/flux-2-klein-9b'],
   ['klein-4b', '@cf/black-forest-labs/flux-2-klein-4b'],
   ['@cf/black-forest-labs/flux-2-klein-4b', '@cf/black-forest-labs/flux-2-klein-4b'],
+  ['schnell', '@cf/black-forest-labs/flux-1-schnell'],
+  ['flux-1-schnell', '@cf/black-forest-labs/flux-1-schnell'],
+  ['@cf/black-forest-labs/flux-1-schnell', '@cf/black-forest-labs/flux-1-schnell'],
+  ['klein-9b', '@cf/black-forest-labs/flux-2-klein-9b'],
+  ['@cf/black-forest-labs/flux-2-klein-9b', '@cf/black-forest-labs/flux-2-klein-9b'],
   ['dev', '@cf/black-forest-labs/flux-2-dev'],
   ['@cf/black-forest-labs/flux-2-dev', '@cf/black-forest-labs/flux-2-dev'],
 ]);
 
 const DEFAULT_MODEL = (
-  process.env.CF_IMAGE_MODEL || '@cf/black-forest-labs/flux-2-klein-9b'
+  process.env.CF_IMAGE_MODEL || '@cf/black-forest-labs/flux-2-klein-4b'
 ).trim();
-const FALLBACK_MODEL = '@cf/black-forest-labs/flux-2-klein-4b';
+const FALLBACK_CHAIN = [
+  '@cf/black-forest-labs/flux-2-klein-4b',
+  '@cf/black-forest-labs/flux-1-schnell',
+];
 
 const CF_DEV_STEPS = Math.min(25, Math.max(6, Number.parseInt(process.env.CF_STEPS || '12', 10) || 12));
+const CF_SCHNELL_STEPS = Math.min(8, Math.max(2, Number.parseInt(process.env.CF_SCHNELL_STEPS || '4', 10) || 4));
 const CF_GUIDANCE = Number.parseFloat(process.env.CF_GUIDANCE || '');
 
 const GEMINI_TEXT_MODELS = [
@@ -36,36 +44,42 @@ const SIZE_DIMS = {
   '1080 × 1350': { width: 896, height: 1120, ratio: '4:5' },
   '1920 × 1080': { width: 1280, height: 720, ratio: '16:9' },
   '1080 × 1920': { width: 720, height: 1280, ratio: '9:16' },
+  '1200 × 628': { width: 1280, height: 672, ratio: '16:9' },
+  '2480 × 3508': { width: 896, height: 1280, ratio: '3:4' },
 };
 
 const STYLES = {
+  'هوية عربية عصرية': 'contemporary Arab luxury advertising campaign aesthetic (Cairo/Dubai/Riyadh agency standard), refined modern geometric architectural textures subtly woven into the backdrop, warm sculptural studio lighting, tactile luxury finishes, calm executive elegance',
   'احترافي ملوّن': 'high-end commercial studio photography, crisp editorial lighting, rich balanced colors, tactile realistic materials, sharp depth of field',
   'فاخر وهادئ': 'bespoke luxury editorial campaign aesthetic, refined calm palette with subtle brushed gold or deep charcoal accents, dramatic softbox lighting, generous breathing room',
   'جريء وحيوي': 'bold contemporary advertising campaign, punchy geometric energy, crisp directional lighting, high-contrast clean composition, modern agency art direction',
   'بسيط وحديث': 'ultra-clean minimalist modern brand design, architectural negative space, soft diffused daylight, refined matte surfaces, quiet elegance',
   'سينمائي درامي': 'cinematic commercial key visual, moody rim lighting, atmospheric depth, rich filmic contrast, ultra-sharp focal subject',
-  'هوية عربية عصرية': 'contemporary Arab luxury advertising campaign aesthetic (Cairo/Dubai/Riyadh agency standard), refined modern geometric architectural textures subtly woven into the backdrop, warm sculptural studio lighting, tactile luxury finishes, calm executive elegance',
+  'ثلاثي الأبعاد عصري': 'ultra-clean 3D commercial product visualization, studio softbox reflections, sculptural matte and glossy materials, octane render polish, crisp shadows',
 };
 
 const EXCLUSIVE_DIRECTIONS = [
   'Concept A (Hero Campaign): Flagship centerpiece commercial key visual crafted to top Cairo/Dubai agency standards, sculpted studio lighting, authentic premium materials, crisp hierarchy, and a clean unobstructed studio backdrop.',
   'Concept B (Editorial Asymmetry): Refined asymmetrical editorial angle with layered foreground/background depth, subtle modern geometric architectural accents matching the brand color, and crisp visual sophistication.',
   'Concept C (Luxury Craft & Atmosphere): Close-to-medium atmospheric visual spotlighting real craftsmanship, tactile textures, rich moody-warm lighting gradients, and exclusive campaign polish free of stock-photo clichés.',
+  'Concept D (Architectural Minimal Impact): High-impact modern agency showcase with bold sculpted shadows, clean architectural planes, and dramatic hero subject separation.',
 ];
 
 const LITERAL_DIRECTIONS = [
   'Direct faithful depiction matching every single concrete detail requested by the user.',
   'Same exact requested subject and elements, framed from a slightly different clean camera angle.',
   'Same exact requested subject and elements, with refined alternate lighting and subtle depth.',
+  'Same exact requested subject and elements, photographed with crisp editorial studio framing.',
 ];
 
 // IMPORTANT: Never mention "Arabic", "text", "headline", "typography", "overlay", or "words"
-// inside FLUX.2 prompts when overlaying text separately — otherwise FLUX.2 hallucinates fake letters!
+// inside image prompts when overlaying text separately — otherwise diffusion models hallucinate fake letters.
 const NEGATIVE_SPACE_HINTS = {
   bottom: 'Frame the main subject slightly above center inside one seamless continuous studio photograph, with calm natural depth extending smoothly down to the bottom edge.',
   top: 'Frame the main subject slightly below center inside one seamless continuous studio photograph, with calm natural depth extending smoothly up to the top edge.',
   side: 'Position the main subject on the left half inside one seamless continuous studio photograph, with calm, smooth, softly lit empty space extending naturally across the right half.',
   center: 'Compose one seamless continuous photograph with balanced architectural details near the outer edges and a calm, softly shaded center.',
+  frame: 'Compose one seamless continuous studio photograph with the main subject cleanly visible in the upper-left area and soft uncluttered tonal depth in the lower-right area.',
   none: 'Compose one seamless continuous full-frame photograph with rich natural depth throughout.',
 };
 
@@ -73,7 +87,7 @@ function resolveModel(requested) {
   const key = String(requested || '').trim();
   if (key && ALLOWED_MODELS.has(key)) return ALLOWED_MODELS.get(key);
   if (ALLOWED_MODELS.has(DEFAULT_MODEL)) return ALLOWED_MODELS.get(DEFAULT_MODEL);
-  return DEFAULT_MODEL;
+  return ALLOWED_MODELS.get('@cf/black-forest-labs/flux-2-klein-4b');
 }
 
 function isFlux2(modelId) {
@@ -126,7 +140,7 @@ function randomSeed() {
 }
 
 function buildFallbackPrompt(input, direction) {
-  const styleDesc = STYLES[input.style] || STYLES['احترافي ملوّن'];
+  const styleDesc = STYLES[input.style] || STYLES['هوية عربية عصرية'];
   const colorHint = input.brandColor
     ? `Use ${input.brandColor} as a refined brand accent color harmoniously integrated into the scene lighting and props.`
     : '';
@@ -152,16 +166,16 @@ async function enhancePromptsWithGemini(apiKey, input, refs) {
   const isExclusive = input.mode !== 'literal';
   const directions = isExclusive ? EXCLUSIVE_DIRECTIONS : LITERAL_DIRECTIONS;
   const count = input.count;
-  const chosenDirections = directions.slice(0, count);
+  const chosenDirections = Array.from({ length: count }, (_, i) => directions[i % directions.length]);
 
   const instruction = [
-    'You are an award-winning Arab creative director (Cairo / Dubai / Riyadh agency level) engineering prompts for FLUX.2 image generation.',
+    'You are an award-winning Arab creative director (Cairo / Dubai / Riyadh agency level) engineering prompts for commercial AI image generation.',
     isExclusive
       ? 'GOAL: Turn the user\'s Arabic request into bespoke, exclusive, culturally resonant, agency-grade commercial visual prompts (zero generic stock-photo clichés, zero tacky clipart).'
       : 'GOAL: STRICT LITERAL OBEDIENCE to every detail in the user\'s Arabic request without inventing unrequested objects or scenes.',
     '',
     `User request (may be Arabic, Egyptian dialect, or English): ${input.prompt}`,
-    `Art style: ${STYLES[input.style] || STYLES['احترافي ملوّن']}`,
+    `Art style: ${STYLES[input.style] || STYLES['هوية عربية عصرية']}`,
     input.platform ? `Target platform: ${input.platform}` : '',
     `Frame aspect ratio: ${input.ratio}`,
     input.brandColor
@@ -172,9 +186,9 @@ async function enhancePromptsWithGemini(apiKey, input, refs) {
       : '',
     input.embedText && input.headline
       ? `IN-IMAGE ARABIC TEXT REQUESTED: The user explicitly wants the exact Arabic text "${input.headline}" rendered inside the artwork${input.subline ? ` and smaller line "${input.subline}"` : ''}. Keep the Arabic words inside quotes verbatim (do NOT translate those quoted words to English), while writing the rest of the visual description in vivid English.`
-      : 'PURE VISUAL ONLY (NO WRITTEN ELEMENTS): Every output prompt MUST describe pure photography/artwork with blank empty surfaces ONLY. NEVER include the words "text", "headline", "subline", "title", "typography", "font", "letters", "words", "Arabic", "calligraphy", "logo", "overlay", "banner text", "caption", or "watermark" inside ANY prompt string — because FLUX.2 literally hallucinates gibberish letters whenever those words appear! Even blank walls, storefronts, t-shirts, and bottles must be described as completely plain and blank.',
+      : 'PURE VISUAL ONLY (NO WRITTEN ELEMENTS): Every output prompt MUST describe pure photography/artwork with blank empty surfaces ONLY. NEVER include the words "text", "headline", "subline", "title", "typography", "font", "letters", "words", "Arabic", "calligraphy", "logo", "overlay", "banner text", "caption", or "watermark" inside ANY prompt string — because image models literally hallucinate gibberish letters whenever those words appear! Even blank walls, storefronts, t-shirts, and bottles must be described as completely plain and blank.',
     refs.length > 0
-      ? `${refs.length} reference image(s) are attached and will be passed directly to FLUX.2 as image 0${refs.length > 1 ? `..image ${refs.length - 1}` : ''}. Explicitly instruct FLUX.2 to preserve the exact key subject/product/logo/identity from image 0${refs.length > 1 ? ' and combine relevant style/elements from the other attached image(s)' : ''} while fulfilling the user request.`
+      ? `${refs.length} reference image(s) are attached. Explicitly instruct the generator to preserve the exact key subject/product/identity from the first reference image${refs.length > 1 ? ' and harmonize relevant style/elements from the additional attached image(s)' : ''} while fulfilling the user request.`
       : '',
     '',
     `Produce EXACTLY ${count} prompt(s) following these creative directions:`,
@@ -252,7 +266,7 @@ function friendlyCloudflareError(status, msg, modelId) {
     return 'بيانات Cloudflare غير صحيحة أو الـ Token لا يملك صلاحية Workers AI. تأكد من CF_ACCOUNT_ID و CF_API_TOKEN في إعدادات Vercel ثم اعمل Redeploy.';
   }
   if (status === 429 || /quota|rate limit|neurons|capacity/i.test(m)) {
-    return 'تم استهلاك الحد المجاني اليومي لـ Cloudflare Workers AI أو يوجد ضغط مؤقت. جرّب اختيار موديل FLUX.2 [klein] 4B الأوفر أو أعد المحاولة لاحقاً.';
+    return 'تم استهلاك الرصيد المجاني اليومي لخادم Cloudflare Workers AI (10,000 Neurons). يمكنك التحويل فوراً إلى «المحرك غير المحدود (Puter AI)» للتصميم بدون حد أقصى.';
   }
   if (status === 404 || /No route|not found|does not exist/i.test(m)) {
     return `تعذر الوصول لموديل Cloudflare (${modelId}). تأكد من CF_ACCOUNT_ID وصحة اسم الموديل.`;
@@ -264,7 +278,7 @@ function friendlyCloudflareError(status, msg, modelId) {
 }
 
 function isQuotaOrModelError(errMsg) {
-  return /الحد المجاني|ضغط مؤقت|تعذر الوصول لموديل|quota|rate limit|neurons|capacity|429|404/i.test(
+  return /الرصيد المجاني|الحد المجاني|ضغط مؤقت|تعذر الوصول لموديل|quota|rate limit|neurons|capacity|429|404/i.test(
     String(errMsg || '')
   );
 }
@@ -301,6 +315,7 @@ async function generateOne(accountId, token, modelId, promptText, dims, refs) {
       signal: AbortSignal.timeout(48000),
     });
   } else {
+    // FLUX.1 schnell وغيره من موديلات JSON على Cloudflare (لا يقبل seed)
     res = await fetch(url, {
       method: 'POST',
       headers: {
@@ -309,7 +324,7 @@ async function generateOne(accountId, token, modelId, promptText, dims, refs) {
       },
       body: JSON.stringify({
         prompt: promptText.slice(0, 2000),
-        steps: Math.min(8, CF_DEV_STEPS),
+        steps: CF_SCHNELL_STEPS,
       }),
       signal: AbortSignal.timeout(45000),
     });
@@ -352,22 +367,12 @@ module.exports = async (req, res) => {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
   if (req.method === 'OPTIONS') return res.status(204).end();
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
 
   const startedAt = Date.now();
-  const accountId = (process.env.CF_ACCOUNT_ID || '').trim();
-  const apiToken = (process.env.CF_API_TOKEN || '').trim();
-  if (!accountId || !apiToken) {
-    const missing = [
-      !accountId ? 'CF_ACCOUNT_ID' : '',
-      !apiToken ? 'CF_API_TOKEN' : '',
-    ].filter(Boolean).join(' و ');
-    return res.status(500).json({
-      error: `متغير ${missing} غير مضاف في إعدادات Vercel. أضفه من Settings → Environment Variables ثم اعمل Redeploy.`,
-    });
-  }
-
   let body = req.body;
   if (typeof body === 'string') {
     try { body = JSON.parse(body); } catch { body = {}; }
@@ -380,9 +385,9 @@ module.exports = async (req, res) => {
   const size = SIZE_DIMS[body.size] ? body.size : '1080 × 1080';
   const dims = SIZE_DIMS[size];
   const requestedModel = resolveModel(body.model);
-  const count = Math.min(3, Math.max(1, Number.parseInt(body.count || '3', 10) || 3));
+  const count = Math.min(4, Math.max(1, Number.parseInt(body.count || '2', 10) || 2));
   const refs = parseReferences(body);
-  const layout = ['bottom', 'top', 'side', 'center', 'none'].includes(body.layout)
+  const layout = ['bottom', 'top', 'side', 'center', 'frame', 'none'].includes(body.layout)
     ? body.layout
     : 'bottom';
   const headline = String(body.headline || '').trim().slice(0, 80);
@@ -394,7 +399,7 @@ module.exports = async (req, res) => {
 
   const input = {
     prompt,
-    style: STYLES[body.style] ? body.style : 'احترافي ملوّن',
+    style: STYLES[body.style] ? body.style : 'هوية عربية عصرية',
     platform: String(body.platform || '').slice(0, 100),
     ratio: dims.ratio,
     count,
@@ -414,7 +419,36 @@ module.exports = async (req, res) => {
   );
 
   const directions = mode === 'literal' ? LITERAL_DIRECTIONS : EXCLUSIVE_DIRECTIONS;
-  const prompts = enhancedPrompts || directions.slice(0, count).map((d) => buildFallbackPrompt(input, d));
+  const prompts = enhancedPrompts || Array.from(
+    { length: count },
+    (_, i) => buildFallbackPrompt(input, directions[i % directions.length])
+  );
+
+  // وضع تحسين الأوصاف فقط (يستخدمه المحرك غير المحدود Puter AI للاستفادة من Gemini إن وُجد)
+  if (body.enhanceOnly) {
+    return res.status(200).json({
+      prompts,
+      enhanced: Boolean(enhancedPrompts),
+      ratio: size,
+      dims,
+      durationMs: Date.now() - startedAt,
+    });
+  }
+
+  const accountId = (process.env.CF_ACCOUNT_ID || '').trim();
+  const apiToken = (process.env.CF_API_TOKEN || '').trim();
+  if (!accountId || !apiToken) {
+    const missing = [
+      !accountId ? 'CF_ACCOUNT_ID' : '',
+      !apiToken ? 'CF_API_TOKEN' : '',
+    ].filter(Boolean).join(' و ');
+    return res.status(503).json({
+      error: `متغير ${missing} غير مضاف في إعدادات Vercel. يمكنك استخدام «المحرك غير المحدود (Puter AI)» مباشرة بدون أي مفاتيح.`,
+      quotaExhausted: true,
+      prompts,
+      enhanced: Boolean(enhancedPrompts),
+    });
+  }
 
   let activeModel = requestedModel;
   let fallbackUsed = false;
@@ -422,28 +456,44 @@ module.exports = async (req, res) => {
   let results = await Promise.allSettled(
     prompts.map((p) => generateOne(accountId, apiToken, activeModel, p, dims, refs))
   );
-  let images = results.filter((x) => x.status === 'fulfilled').map((x) => x.value);
 
-  // احتياطي تلقائي: إذا استُهلك رصيد الموديل الأعلى أو تعذّر الوصول إليه، حوّل تلقائياً إلى FLUX.2 [klein] 4B
-  if (!images.length && activeModel !== FALLBACK_MODEL) {
-    const firstErr = results.find((x) => x.status === 'rejected')?.reason?.message || '';
-    if (isQuotaOrModelError(firstErr)) {
-      activeModel = FALLBACK_MODEL;
-      fallbackUsed = true;
-      results = await Promise.allSettled(
-        prompts.map((p) => generateOne(accountId, apiToken, activeModel, p, dims, refs))
-      );
-      images = results.filter((x) => x.status === 'fulfilled').map((x) => x.value);
-    }
+  // تحويل احتياطي متعدد المراحل للصور التي فشلت فقط (9B/Dev → 4B → FLUX.1 schnell)
+  for (const candidate of FALLBACK_CHAIN) {
+    const failedIndexes = results
+      .map((result, index) => ({ result, index }))
+      .filter(({ result }) => result.status === 'rejected')
+      .filter(({ result }) => isQuotaOrModelError(result.reason?.message || ''))
+      .map(({ index }) => index);
+
+    if (!failedIndexes.length) break;
+    if (candidate === activeModel) continue;
+
+    activeModel = candidate;
+    fallbackUsed = true;
+    const retryResults = await Promise.allSettled(
+      failedIndexes.map((index) => generateOne(accountId, apiToken, activeModel, prompts[index], dims, refs))
+    );
+    retryResults.forEach((retry, retryIndex) => {
+      results[failedIndexes[retryIndex]] = retry;
+    });
   }
+
+  const images = results.filter((x) => x.status === 'fulfilled').map((x) => x.value);
 
   if (!images.length) {
     const msg = results.find((x) => x.status === 'rejected')?.reason?.message || 'تعذر توليد الصور';
-    return res.status(502).json({ error: msg });
+    const quotaExhausted = isQuotaOrModelError(msg);
+    return res.status(quotaExhausted ? 429 : 502).json({
+      error: msg,
+      quotaExhausted,
+      prompts,
+      enhanced: Boolean(enhancedPrompts),
+    });
   }
 
   return res.status(200).json({
     images,
+    prompts,
     ratio: size,
     provider: 'cloudflare',
     model: activeModel,
