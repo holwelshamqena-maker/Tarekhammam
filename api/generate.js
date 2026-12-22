@@ -1,7 +1,10 @@
-// Vercel Serverless Function — Banrify Print AI Director + Cloudflare Fallback
-// 1. وضع printBanner / enhanceOnly: يحوّل الوصف العربي (أو طلب التعديل) إلى توجيه فني احترافي
-//    لتوليد بنرات طباعة إبداعية متكاملة مثل ChatGPT عبر GPT Image 2.6 / Gemini 2K / FLUX.2.
-// 2. وضع التوليد المباشر عبر Cloudflare Workers AI مع تحويل احتياطي متعدد المراحل (4B → schnell).
+// Vercel Serverless Function — Banrify Print-Shop AI Director + Cloudflare Fallback
+// يدعم التوجيه الفني المخصص لمطبوعات المطابع:
+//   - sign     : يافطة / بنر واجهة / رول أب
+//   - card     : كارت شخصي (9×5 سم أو مقاس مخصص)
+//   - rx       : روشتة طبيب (A5 / مقاس مخصص بمساحة كتابة بيضاء نظيفة)
+//   - folder   : فولدر شركات ومراكز (مغلق أو مفتوح)
+//   - brochure : بروشور / فلاير إعلاني (A4 / A5 / ثلاثي الطي)
 
 const crypto = require('crypto');
 
@@ -36,12 +39,27 @@ const GEMINI_TEXT_MODELS = [
   'gemini-3.5-flash-lite',
 ].filter(Boolean);
 
-const RATIO_DIMS = {
-  '16:9': { width: 1280, height: 720, ratio: '16:9', label: 'بنر عريض للواجهات والإعلانات (16:9)' },
-  '3:1':  { width: 1536, height: 512, ratio: '3:1',  label: 'يافطة محل عرضية طويلة 3×1 (3:1)' },
-  '9:16': { width: 720,  height: 1280, ratio: '9:16', label: 'رول أب / ستاند طباعة طولي (9:16)' },
-  '3:4':  { width: 896,  height: 1184, ratio: '3:4',  label: 'بوستر / فلاير طباعة A4/A3 (3:4)' },
-  '1:1':  { width: 1024, height: 1024, ratio: '1:1',  label: 'تصميم مربع عالي الدقة (1:1)' },
+const PRODUCT_DIRECTIONS = {
+  sign: {
+    name: 'يافطة / بنر واجهة للطباعة',
+    guide: 'Wide-format commercial shopfront sign / flex banner artwork (flat print-ready graphic design, NOT a 3D wall mockup photo). High-visibility bold Arabic commercial display typography readable from a distance, sculpted lighting accents, vibrant high-contrast agency layout, crisp product/service imagery, generous safe outer mounting margins so nothing is cropped when printed.',
+  },
+  card: {
+    name: 'كارت شخصي للطباعة',
+    guide: 'Flat print-ready luxury commercial business card graphic design (NOT a 3D perspective mockup on a desk — full-bleed flat 2D print file ready to send straight to press). Executive grid layout, refined geometric/metallic graphic accents, prominent brand/person name and title, crisp structured contact block (phone, WhatsApp, address icons), generous safe inner trim margins away from all four cut edges.',
+  },
+  rx: {
+    name: 'روشتة طبيب للطباعة',
+    guide: 'Flat 2D print-ready professional Egyptian/Arab medical doctor prescription pad (روشتة طبيب) layout — NOT a 3D mockup. Refined medical header banner at the top with doctor name, specialty, qualifications, and clean modern medical emblem; a LARGE, CLEAN, BRIGHT WHITE unobstructed writable center area (~65% of page height) with a crisp "R/" or "Rx" symbol at the upper-left/right and only an ultra-faint subtle medical watermark in the center so the doctor can write prescriptions clearly; and a neat structured clinic footer bar at the very bottom with address, working hours, and booking phone numbers.',
+  },
+  folder: {
+    name: 'فولدر شركات للطباعة',
+    guide: 'Flat 2D print-ready corporate presentation folder graphic design (NOT a 3D angled photo mockup — full-bleed flat print artwork). Authoritative modern agency cover identity with sleek diagonal architectural shapes, subtle brand color accents, balanced focal visual or abstract geometric luxury pattern, prominent company name and logo zone, clean contact footer, and safe trim/fold margins.',
+  },
+  brochure: {
+    name: 'بروشور إعلاني للطباعة',
+    guide: 'Flat 2D print-ready commercial advertising brochure / promotional flyer graphic design (NOT a 3D folded paper mockup — full-bleed flat press artwork). High-converting agency layout with bold Arabic hero headline, visually organized service/product feature blocks, appetizing or realistic product visuals integrated cleanly with modern graphic shapes, eye-catching offer/discount callout badge, and crisp bottom contact strip with safe print margins.',
+  },
 };
 
 function resolveModel(requested) {
@@ -92,56 +110,74 @@ function randomSeed() {
   return crypto.randomInt(1, 2147483647);
 }
 
+function computeCfDims(aspectW, aspectH) {
+  const w = Math.max(1, Number(aspectW) || 16);
+  const h = Math.max(1, Number(aspectH) || 9);
+  const ratio = Math.min(3, Math.max(1 / 3, w / h));
+  const area = 1024 * 1024;
+  let pxW = Math.round(Math.sqrt(area * ratio) / 32) * 32;
+  let pxH = Math.round(Math.sqrt(area / ratio) / 32) * 32;
+  pxW = Math.min(1536, Math.max(512, pxW));
+  pxH = Math.min(1536, Math.max(512, pxH));
+  return { width: pxW, height: pxH, ratio: `${w}:${h}` };
+}
+
 function buildPrintBannerFallback(input) {
-  const formatDesc = RATIO_DIMS[input.ratio]?.label || 'commercial print banner';
+  const prod = PRODUCT_DIRECTIONS[input.productType] || PRODUCT_DIRECTIONS.sign;
+  const sizeNote = input.sizeLabel || `${input.aspectW}:${input.aspectH}`;
+
   if (input.isEdit) {
     return Array.from({ length: input.count }, (_, i) => [
-      `Edit the attached commercial Arabic print banner design according to the client's exact instruction: ${input.prompt}.`,
-      'Preserve the professional agency-grade layout, sharp print-ready clarity, and any parts not requested to change.',
-      'Render any Arabic text, business names, prices, or phone numbers with 100% accurate, properly connected right-to-left Arabic commercial display typography.',
-      i > 0 ? 'Explore a slightly bolder refined graphic variation while fulfilling the exact edit.' : '',
+      `Edit the attached flat 2D print-ready Arabic ${prod.name} (${sizeNote}) according to the client's exact instruction: ${input.prompt}.`,
+      'Keep it strictly a flat full-bleed print-ready graphic file (NO 3D mockup angle, NO table/background scene), preserving unchanged elements and sharp commercial print clarity.',
+      'Render every Arabic word, name, specialty, price, or phone number with 100% accurate, bold, cleanly connected right-to-left Arabic commercial typography.',
+      i > 0 ? 'Refine the graphic balance with a slightly fresher visual variation while fulfilling the exact edit.' : '',
     ].filter(Boolean).join(' '));
   }
 
-  const variations = [
-    'Flagship modern Arab agency graphic design layout (Cairo/Dubai commercial print standard): bold 3D-lit Arabic commercial display typography integrated seamlessly into the composition, dynamic sculpted lighting, rich realistic visuals, sleek geometric ribbons/accents, clean print-safe margins, ultra-crisp print-ready detail.',
-    'Fresh alternate agency creative direction: editorial asymmetrical commercial banner layout, dramatic high-contrast color palette, refined luxury graphic framing, prominent legible modern Arabic typography, tactile realistic textures, zero generic clipart.',
+  const altTone = [
+    'Flagship modern Arab design-agency print quality (Cairo/Dubai commercial press standard), crisp print-ready edges, zero mockup perspective.',
+    'Distinct alternative agency graphic direction with refined color contrast, sharp commercial hierarchy, flat full-bleed press layout.',
   ];
 
   return Array.from({ length: input.count }, (_, i) => [
-    `Design a complete, ready-to-print commercial Arabic graphic banner (${formatDesc}, aspect ratio ${input.ratio}) for: ${input.prompt}.`,
-    'Render all requested Arabic business names, slogans, offers, addresses, and phone numbers verbatim in bold, crystal-clear, properly connected right-to-left Arabic display typography directly integrated into the artwork.',
-    variations[i % variations.length],
+    `Create a flat, full-bleed, ready-to-print Arabic ${prod.name} (exact dimensions ${sizeNote}) for: ${input.prompt}.`,
+    prod.guide,
+    'Render all requested Arabic names, slogans, services, addresses, and phone numbers VERBATIM in Arabic with crystal-clear, properly connected right-to-left commercial Arabic typography.',
+    altTone[i % altTone.length],
   ].join(' '));
 }
 
 async function enhancePrintPromptsWithGemini(apiKey, input, refs) {
   if (!apiKey) return null;
 
-  const formatMeta = RATIO_DIMS[input.ratio] || RATIO_DIMS['16:9'];
+  const prod = PRODUCT_DIRECTIONS[input.productType] || PRODUCT_DIRECTIONS.sign;
+  const sizeNote = input.sizeLabel || `${input.aspectW}:${input.aspectH}`;
   const historyNote = input.historySummary
     ? `Recent conversation context:\n${input.historySummary}\n`
     : '';
 
   const instruction = [
-    'You are an elite Arab commercial graphic designer & creative director for a professional print shop (wide-format banners, shopfront signs, roll-up stands, A4/A3 posters).',
-    'Your job is to craft ChatGPT-grade, creative, non-traditional, print-ready graphic design prompts for GPT Image 2.6 / Gemini Pro Image.',
+    'You are an elite Arab commercial print graphic designer & creative director for a professional print shop in Egypt/Middle East.',
+    'You design FLAT 2D PRESS-READY ARTWORK (full-bleed edge-to-edge print files — NEVER 3D mockups sitting on a desk, wall, or table!).',
     historyNote,
+    `PRINT PRODUCT TYPE: ${prod.name}`,
+    `EXACT TARGET PRINT DIMENSIONS: ${sizeNote} (aspect ratio ${input.aspectW}:${input.aspectH})`,
+    `PRODUCT DESIGN SPECIFICATION: ${prod.guide}`,
     input.isEdit
-      ? `EDIT MODE: The user wants to modify the attached banner design image. User edit request: ${input.prompt}`
-      : `NEW PRINT BANNER REQUEST: ${input.prompt}`,
-    `Print format & aspect ratio: ${formatMeta.ratio} (${formatMeta.label})`,
+      ? `EDIT MODE: Modify the attached flat print design according to: ${input.prompt}`
+      : `NEW PRINT DESIGN REQUEST: ${input.prompt}`,
     refs.length > 0
-      ? `${refs.length} image(s) are attached (${input.isEdit ? 'first image is the existing banner to edit' : 'client logo/product reference'}). Instruct the image generator to integrate/preserve them cleanly with professional graphic cohesion.`
+      ? `${refs.length} image(s) attached (${input.isEdit ? 'first image is the existing print artwork to edit' : 'client logo/product photo to incorporate cleanly'}).`
       : '',
     '',
-    'DESIGN EXCELLENCE RULES:',
-    '- NEVER produce a boring template or plain stock photo. Design a COMPLETE, eye-catching, agency-grade commercial graphic layout (like top ChatGPT/Behance Arab advertising banners): bold creative composition, integrated realistic product photography + sleek 3D/vector graphic elements, sculpted studio lighting, strong contrast, and print-safe margins.',
-    '- ARABIC TYPOGRAPHY FIDELITY: Keep EVERY Arabic business name, slogan, service list, discount, address, and phone number requested by the user VERBATIM in Arabic inside double quotes (do NOT translate Arabic brand names or copy to English!). Explicitly specify bold, modern, cleanly connected right-to-left Arabic commercial display typography integrated naturally into the banner design.',
-    '- Understand Egyptian & Gulf print-shop terminology accurately (يافطة = commercial shopfront sign, رول أب = vertical roll-up banner stand, كلادينج = aluminum cladding facade, مطبعة = print studio, بنر فليكس = wide-format backlit flex banner, كارت/فلاير = print flyer).',
-    '- Write the art direction in vivid, concrete English (700–950 chars max per prompt), with the exact Arabic text to be printed kept verbatim in Arabic quotes.',
-    `- Produce EXACTLY ${input.count} distinct prompt(s) in "prompts" and a short friendly 1-sentence Arabic confirmation in "reply".`,
-    '- Return ONLY valid JSON: {"reply": "...", "prompts": ["..."]}',
+    'CRITICAL RULES:',
+    '- OUTPUT MUST BE A FLAT 2D FULL-BLEED PRINT FILE filling 100% of the canvas edge-to-edge — NEVER render paper shadows, tilted perspective, hands holding the card, wooden desks, or storefront buildings!',
+    '- Keep safe breathing margins around outer edges so text/logos are never clipped when trimmed or mounted.',
+    '- ARABIC TYPOGRAPHY FIDELITY: Keep EVERY Arabic business name, doctor name, specialty, slogan, offer, address, and phone number requested by the user VERBATIM in Arabic inside double quotes (do NOT translate Arabic names/copy to English). Specify crisp, properly connected right-to-left modern Arabic typography.',
+    '- For روشتة طبيب (doctor prescription): MUST keep the large center body clean, bright white and writable (at least 60% clear white space with only a very subtle faint watermark), with medical header on top and clinic contact bar on bottom.',
+    '- Write vivid, concrete English art direction (under 900 chars per prompt), keeping the exact Arabic text verbatim inside quotes.',
+    `- Return ONLY valid JSON: {"reply": "1 short friendly Arabic sentence confirming the print design", "prompts": [${input.count} prompt string(s)]}`,
   ].filter(Boolean).join('\n');
 
   const parts = [{ text: instruction }];
@@ -159,7 +195,7 @@ async function enhancePrintPromptsWithGemini(apiKey, input, refs) {
           body: JSON.stringify({
             contents: [{ parts }],
             generationConfig: {
-              temperature: input.isEdit ? 0.35 : 0.7,
+              temperature: input.isEdit ? 0.35 : 0.65,
               responseMimeType: 'application/json',
             },
           }),
@@ -181,9 +217,7 @@ async function enhancePrintPromptsWithGemini(apiKey, input, refs) {
         if (list.length === input.count) {
           return {
             prompts: list,
-            reply: typeof parsed.reply === 'string' && parsed.reply.trim()
-              ? parsed.reply.trim()
-              : '',
+            reply: typeof parsed.reply === 'string' ? parsed.reply.trim() : '',
           };
         }
       }
@@ -314,14 +348,17 @@ module.exports = async (req, res) => {
   const prompt = String(body.prompt || '').trim().slice(0, 2000);
   if (!prompt) return res.status(400).json({ error: 'اكتب وصف التصميم أولاً.' });
 
-  const ratio = RATIO_DIMS[body.ratio] ? body.ratio : '16:9';
-  const dims = RATIO_DIMS[ratio];
+  const productType = PRODUCT_DIRECTIONS[body.productType] ? body.productType : 'sign';
+  const aspectW = Math.max(1, Number(body.aspectW) || 16);
+  const aspectH = Math.max(1, Number(body.aspectH) || 9);
+  const sizeLabel = String(body.sizeLabel || '').trim().slice(0, 120);
+  const dims = computeCfDims(aspectW, aspectH);
   const count = Math.min(2, Math.max(1, Number.parseInt(body.count || '1', 10) || 1));
   const refs = parseReferences(body);
   const isEdit = Boolean(body.isEdit);
   const historySummary = String(body.historySummary || '').trim().slice(0, 1200);
 
-  const input = { prompt, ratio, count, isEdit, historySummary };
+  const input = { prompt, productType, aspectW, aspectH, sizeLabel, count, isEdit, historySummary };
 
   const enhancedResult = await enhancePrintPromptsWithGemini(
     (process.env.GEMINI_API_KEY || '').trim(),
@@ -337,7 +374,7 @@ module.exports = async (req, res) => {
       prompts,
       reply,
       enhanced: Boolean(enhancedResult),
-      ratio,
+      productType,
       dims,
       durationMs: Date.now() - startedAt,
     });
@@ -398,7 +435,7 @@ module.exports = async (req, res) => {
     images,
     prompts,
     reply,
-    ratio,
+    productType,
     provider: 'cloudflare',
     model: activeModel,
     fallbackUsed,

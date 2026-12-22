@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Banrify — مصمم بنرات الطباعة بالذكاء الاصطناعي</title>
+<title>Banrify المطبعة — تصميم اليافطات والكروت والروشتات والفولدرات والبروشورات بالمقاس المضبوط</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230f172a'/%3E%3Ctext x='32' y='43' text-anchor='middle' font-size='34' fill='white'%3E%E2%9C%A6%3C/text%3E%3C/svg%3E">
-<meta name="description" content="مصمم بنرات ويافطات طباعة بالذكاء الاصطناعي بأسلوب ChatGPT — اكتب الوصف بالعربي لتحصل على تصميمات طباعة إبداعية متكاملة بدون حد يومي.">
+<meta name="description" content="مصمم مطبوعات المطابع بالذكاء الاصطناعي بأسلوب ChatGPT — يافطات، كروت شخصية، روشتات أطباء، فولدرات، وبروشورات إعلانية بمقاسات دقيقة (سم / مم / بكسل + 300 DPI) جاهزة للطباعة مباشرة.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -23,6 +23,8 @@
   --line-strong:#d1d5db;
   --accent:#0f172a;
   --accent-hover:#1f2937;
+  --blue:#1d4ed8;
+  --blue-soft:#eff6ff;
   --ok:#059669;
   --ok-soft:#ecfdf5;
   --err:#b91c1c;
@@ -31,6 +33,7 @@
   --radius-lg:16px;
   --radius-md:12px;
   --shadow-composer:0 4px 24px rgba(15,23,42,.07);
+  --shadow-pop:0 16px 44px rgba(15,23,42,.15);
 }
 *{box-sizing:border-box}
 html,body{height:100%;margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:'Cairo',system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
@@ -39,7 +42,7 @@ body{overflow:hidden}
 /* App Shell */
 .app{display:flex;height:100dvh;width:100%;overflow:hidden;position:relative}
 
-/* Sidebar (ChatGPT style) */
+/* Sidebar */
 .sidebar{
   width:272px;flex-shrink:0;background:var(--sidebar);border-left:1px solid var(--line);
   display:flex;flex-direction:column;height:100%;transition:transform .22s ease,margin .22s ease;z-index:30;
@@ -82,12 +85,12 @@ body{overflow:hidden}
 .sb-foot{padding:11px 14px;border-top:1px solid var(--line);font-size:11px;color:var(--muted);line-height:1.5}
 .sb-backdrop{display:none;position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:25}
 
-/* Main Workspace */
+/* Main */
 .main{flex:1;display:flex;flex-direction:column;height:100%;min-width:0;background:var(--bg)}
 
 /* Minimal Topbar */
 .topbar{
-  height:56px;flex-shrink:0;padding:0 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;
+  height:54px;flex-shrink:0;padding:0 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;
   border-bottom:1px solid transparent;
 }
 .topbar.scrolled{border-bottom-color:var(--line)}
@@ -99,9 +102,7 @@ body{overflow:hidden}
   cursor:pointer;outline:none;transition:background .15s;max-width:250px;
 }
 .model-select:hover,.model-select:focus{background:var(--surface)}
-.model-select-wrap::after{
-  content:'▾';position:absolute;left:9px;pointer-events:none;font-size:12px;color:var(--muted);
-}
+.model-select-wrap::after{content:'▾';position:absolute;left:9px;pointer-events:none;font-size:12px;color:var(--muted)}
 .top-left{display:flex;align-items:center;gap:8px}
 .unlimited-pill{
   display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;
@@ -109,39 +110,41 @@ body{overflow:hidden}
 }
 .unlimited-pill i{width:7px;height:7px;border-radius:50%;background:var(--ok);display:inline-block}
 
-/* Messages Stream */
-.thread-scroll{flex:1;overflow-y:auto;padding:16px 16px 28px;scroll-behavior:smooth}
-.thread-inner{max-width:820px;margin:0 auto;width:100%}
+/* Thread */
+.thread-scroll{flex:1;overflow-y:auto;padding:12px 16px 24px;scroll-behavior:smooth}
+.thread-inner{max-width:840px;margin:0 auto;width:100%}
 
-/* Empty Welcome State */
+/* Welcome */
 .welcome{
   min-height:calc(100dvh - 250px);display:flex;flex-direction:column;align-items:center;justify-content:center;
-  text-align:center;padding:20px 8px;
+  text-align:center;padding:14px 6px;
 }
 .welcome-mark{
-  width:52px;height:52px;border-radius:16px;background:var(--accent);color:#fff;
-  display:grid;place-items:center;font-size:24px;margin-bottom:16px;
-  box-shadow:0 10px 26px rgba(15,23,42,.16);
+  width:48px;height:48px;border-radius:15px;background:var(--accent);color:#fff;
+  display:grid;place-items:center;font-size:22px;margin-bottom:14px;
+  box-shadow:0 10px 24px rgba(15,23,42,.15);
 }
-.welcome h1{margin:0 0 8px;font-size:clamp(22px,3vw,29px);font-weight:800;letter-spacing:-.01em}
-.welcome p{margin:0 0 26px;font-size:14px;color:var(--muted);max-width:520px;line-height:1.65}
-.starters{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;width:100%;max-width:680px}
+.welcome h1{margin:0 0 6px;font-size:clamp(21px,2.8vw,27px);font-weight:800;letter-spacing:-.01em}
+.welcome p{margin:0 0 22px;font-size:13.5px;color:var(--muted);max-width:560px;line-height:1.65}
+.starters{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;width:100%;max-width:780px}
 .starter{
-  text-align:right;border:1px solid var(--line);border-radius:14px;padding:13px 15px;
+  text-align:right;border:1px solid var(--line);border-radius:13px;padding:12px 13px;
   background:#fff;cursor:pointer;font:inherit;transition:all .15s;display:flex;flex-direction:column;gap:3px;
 }
 .starter:hover{background:var(--sidebar);border-color:var(--line-strong);transform:translateY(-1px)}
-.starter strong{font-size:13px;font-weight:800;color:var(--ink)}
-.starter span{font-size:11.5px;color:var(--muted);line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.starter .st-top{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.starter strong{font-size:12.5px;font-weight:800;color:var(--ink)}
+.starter .st-dim{font-size:10px;font-weight:700;color:var(--blue);background:var(--blue-soft);padding:1px 7px;border-radius:999px;white-space:nowrap;direction:ltr}
+.starter span{font-size:11px;color:var(--muted);line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 
-/* Chat Messages */
+/* Messages */
 .messages{display:flex;flex-direction:column;gap:22px}
 .msg{display:flex;flex-direction:column;gap:8px;animation:fadeUp .2s ease}
 @keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 
 .msg-user{align-items:flex-start}
 .user-bubble{
-  max-width:82%;background:var(--surface);color:var(--ink);padding:12px 16px;
+  max-width:84%;background:var(--surface);color:var(--ink);padding:12px 16px;
   border-radius:18px 18px 4px 18px;font-size:14px;line-height:1.65;word-break:break-word;
 }
 .user-meta{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px}
@@ -150,7 +153,7 @@ body{overflow:hidden}
   padding:2px 8px;border-radius:999px;
 }
 .user-thumbs{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
-.user-thumbs img{width:54px;height:54px;object-fit:cover;border-radius:9px;border:1px solid var(--line)}
+.user-thumbs img{width:52px;height:52px;object-fit:cover;border-radius:9px;border:1px solid var(--line)}
 
 .msg-ai{align-items:stretch}
 .ai-row{display:flex;align-items:flex-start;gap:12px}
@@ -159,21 +162,37 @@ body{overflow:hidden}
   display:grid;place-items:center;font-size:14px;flex-shrink:0;margin-top:2px;
 }
 .ai-body{flex:1;min-width:0}
-.ai-text{margin:0 0 12px;font-size:14px;line-height:1.7;color:var(--ink-2)}
+.ai-text{margin:0 0 11px;font-size:13.5px;line-height:1.7;color:var(--ink-2)}
 .ai-err{
   background:var(--err-soft);border:1px solid #fecaca;color:var(--err);
   padding:11px 14px;border-radius:12px;font-size:13px;line-height:1.6;
 }
 
-/* AI Generated Banner Cards */
+/* Generated Print Cards */
 .banner-grid{display:grid;grid-template-columns:1fr;gap:14px}
 .banner-grid.two{grid-template-columns:repeat(2,1fr)}
 .banner-card{
   border:1px solid var(--line);border-radius:16px;overflow:hidden;background:#f8fafc;
   box-shadow:0 4px 18px rgba(15,23,42,.05);
 }
-.banner-stage{position:relative;background:#0f172a;cursor:zoom-in;overflow:hidden}
-.banner-stage img{width:100%;height:auto;display:block;max-height:540px;object-fit:contain;margin:0 auto;background:#0f172a}
+.banner-stage{
+  position:relative;background:#0f172a;cursor:zoom-in;overflow:hidden;
+  display:grid;place-items:center;padding:12px;
+}
+.banner-frame{
+  width:100%;max-height:500px;overflow:hidden;border-radius:6px;background:#fff;
+  box-shadow:0 8px 28px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;
+}
+.banner-frame img{width:100%;height:100%;object-fit:cover;display:block}
+.spec-strip{
+  padding:7px 12px;background:#f8fafc;border-top:1px solid var(--line);
+  display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
+  font-size:11px;color:var(--ink-2);font-weight:700;
+}
+.spec-strip code{
+  font-family:inherit;direction:ltr;background:#fff;border:1px solid var(--line);
+  padding:1px 7px;border-radius:6px;color:var(--blue);font-size:10.5px;
+}
 .banner-actions{
   padding:9px 11px;background:#fff;border-top:1px solid var(--line);
   display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;
@@ -181,44 +200,43 @@ body{overflow:hidden}
 .ba-group{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .ba-btn{
   border:1px solid var(--line);background:#fff;color:var(--ink-2);border-radius:9px;
-  padding:6px 11px;font:inherit;font-size:11.5px;font-weight:700;cursor:pointer;
+  padding:6px 10px;font:inherit;font-size:11.5px;font-weight:700;cursor:pointer;
   transition:all .14s;display:inline-flex;align-items:center;gap:5px;
 }
 .ba-btn:hover{background:var(--surface);border-color:var(--line-strong);color:var(--ink)}
 .ba-btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
 .ba-btn.primary:hover{background:var(--accent-hover)}
-.ba-btn.edit-active{background:#eff6ff;border-color:#93c5fd;color:#1d4ed8}
 
-/* Shimmer loading card */
+/* Loading shimmer */
 .loading-card{
   border-radius:16px;overflow:hidden;border:1px solid var(--line);background:var(--surface);
-  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;
-  min-height:220px;position:relative;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
+  min-height:200px;max-height:360px;position:relative;
 }
 .loading-card::before{
   content:'';position:absolute;inset:0;
-  background:linear-gradient(100deg,transparent 25%,rgba(255,255,255,.65) 50%,transparent 75%);
+  background:linear-gradient(100deg,transparent 25%,rgba(255,255,255,.68) 50%,transparent 75%);
   background-size:220% 100%;animation:shimmer 1.5s infinite;
 }
 @keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
 .loading-status{position:relative;z-index:1;font-size:13px;font-weight:700;color:var(--ink-2);padding:0 16px;text-align:center}
 .loading-sub{position:relative;z-index:1;font-size:11.5px;color:var(--muted)}
 
-/* Bottom Composer (ChatGPT style) */
-.composer-area{flex-shrink:0;padding:8px 16px max(14px,env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(255,255,255,0) 0%,#fff 22%)}
-.composer-inner{max-width:820px;margin:0 auto;width:100%}
+/* Bottom Composer */
+.composer-area{flex-shrink:0;padding:8px 16px max(12px,env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(255,255,255,0) 0%,#fff 20%);position:relative}
+.composer-inner{max-width:840px;margin:0 auto;width:100%;position:relative}
 
 .attach-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
 .attach-chip{
   display:inline-flex;align-items:center;gap:7px;padding:4px 8px 4px 10px;
   border-radius:10px;background:var(--surface);border:1px solid var(--line);font-size:11.5px;font-weight:700;color:var(--ink-2);
 }
-.attach-chip.edit-chip{background:#eff6ff;border-color:#bfdbfe;color:#1e40af}
+.attach-chip.edit-chip{background:var(--blue-soft);border-color:#bfdbfe;color:var(--blue)}
 .attach-chip img{width:28px;height:28px;border-radius:6px;object-fit:cover}
 .attach-chip button{border:0;background:transparent;color:inherit;font-size:15px;cursor:pointer;line-height:1;padding:0 2px}
 
 .composer-box{
-  display:flex;align-items:flex-end;gap:8px;padding:9px 11px;
+  display:flex;align-items:flex-end;gap:8px;padding:8px 10px;
   border:1px solid var(--line-strong);border-radius:var(--radius-xl);background:#fff;
   box-shadow:var(--shadow-composer);transition:border-color .15s,box-shadow .15s;
 }
@@ -230,44 +248,91 @@ body{overflow:hidden}
 .attach-btn:hover{background:var(--surface-hover)}
 .prompt-input{
   flex:1;border:0;outline:none;background:transparent;color:var(--ink);
-  font:inherit;font-size:14.5px;line-height:1.55;resize:none;max-height:180px;min-height:38px;
-  padding:7px 4px;
+  font:inherit;font-size:14.5px;line-height:1.55;resize:none;max-height:170px;min-height:38px;padding:7px 4px;
 }
 .prompt-input::placeholder{color:#9ca3af}
 .send-btn{
   width:38px;height:38px;border-radius:50%;border:0;background:var(--accent);color:#fff;
-  font-size:18px;font-weight:800;cursor:pointer;display:grid;place-items:center;flex-shrink:0;
-  transition:all .15s;
+  font-size:18px;font-weight:800;cursor:pointer;display:grid;place-items:center;flex-shrink:0;transition:all .15s;
 }
 .send-btn:hover:not(:disabled){background:var(--accent-hover);transform:scale(1.04)}
 .send-btn:disabled{background:#d1d5db;color:#fff;cursor:not-allowed;transform:none}
 
-/* Compact 1-line Print Size Strip */
+/* Compact 1-line Product + Exact Size Control Strip */
 .quick-bar{
   margin-top:9px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
 }
-.size-pills{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
-.size-pill{
+.prod-pills{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.prod-pill{
   border:1px solid var(--line);background:#fff;color:var(--ink-2);border-radius:999px;
-  padding:4px 11px;font:inherit;font-size:11.5px;font-weight:700;cursor:pointer;transition:all .14s;
+  padding:4.5px 11px;font:inherit;font-size:11.5px;font-weight:700;cursor:pointer;transition:all .14s;
 }
-.size-pill:hover{border-color:var(--line-strong);background:var(--sidebar)}
-.size-pill.active{background:var(--accent);border-color:var(--accent);color:#fff}
-.count-toggle{display:inline-flex;align-items:center;gap:3px;background:var(--surface);padding:3px;border-radius:999px}
+.prod-pill:hover{border-color:var(--line-strong);background:var(--sidebar)}
+.prod-pill.active{background:var(--accent);border-color:var(--accent);color:#fff}
+
+.right-controls{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.size-trigger{
+  display:inline-flex;align-items:center;gap:6px;padding:4.5px 12px;border-radius:999px;
+  border:1px solid #bfdbfe;background:var(--blue-soft);color:var(--blue);
+  font:inherit;font-size:11.5px;font-weight:800;cursor:pointer;transition:all .14s;
+}
+.size-trigger:hover{background:#dbeafe}
+.count-toggle{display:inline-flex;align-items:center;gap:2px;background:var(--surface);padding:3px;border-radius:999px}
 .count-opt{
-  border:0;background:transparent;color:var(--muted);padding:3px 9px;border-radius:999px;
+  border:0;background:transparent;color:var(--muted);padding:3px 8px;border-radius:999px;
   font:inherit;font-size:11px;font-weight:700;cursor:pointer;
 }
 .count-opt.active{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
 
-/* Fullscreen Lightbox */
+/* Floating Exact Size Popover */
+.size-popover{
+  position:absolute;bottom:calc(100% + 10px);left:0;z-index:45;
+  width:min(440px,calc(100vw - 24px));background:#fff;border:1px solid var(--line-strong);
+  border-radius:18px;box-shadow:var(--shadow-pop);padding:15px 16px;display:none;
+}
+.size-popover.open{display:block;animation:fadeUp .16s ease}
+.sp-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.sp-head strong{font-size:13.5px;font-weight:800}
+.sp-presets{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:12px}
+.sp-preset{
+  border:1px solid var(--line);background:var(--surface);color:var(--ink-2);border-radius:8px;
+  padding:5px 9px;font:inherit;font-size:11px;font-weight:700;cursor:pointer;transition:all .12s;
+}
+.sp-preset:hover{border-color:#93c5fd;background:var(--blue-soft);color:var(--blue)}
+.sp-preset.active{border-color:var(--blue);background:var(--blue);color:#fff}
+.sp-grid{display:grid;grid-template-columns:1fr auto 1fr 90px;gap:7px;align-items:end;margin-bottom:10px}
+.sp-field label{display:block;font-size:10.5px;font-weight:700;color:var(--muted);margin-bottom:4px}
+.sp-input,.sp-select{
+  width:100%;padding:7px 9px;border:1px solid var(--line-strong);border-radius:9px;
+  background:#fff;color:var(--ink);font:inherit;font-size:13px;font-weight:700;outline:none;direction:ltr;text-align:center;
+}
+.sp-input:focus,.sp-select:focus{border-color:var(--blue)}
+.sp-swap{
+  height:36px;width:34px;border:1px solid var(--line);border-radius:9px;background:var(--surface);
+  color:var(--ink);font-size:15px;cursor:pointer;display:grid;place-items:center;
+}
+.sp-swap:hover{background:var(--surface-hover)}
+.sp-row2{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:center;margin-bottom:10px}
+.sp-check{
+  display:flex;align-items:center;gap:7px;font-size:11.5px;font-weight:700;color:var(--ink-2);
+  background:var(--surface);padding:8px 10px;border-radius:9px;cursor:pointer;
+}
+.sp-check input{accent-color:var(--blue)}
+.sp-summary{
+  background:var(--ok-soft);border:1px solid #a7f3d0;color:#065f46;
+  border-radius:10px;padding:8px 10px;font-size:11px;font-weight:700;line-height:1.55;
+}
+.sp-summary span{direction:ltr;display:inline-block}
+
+/* Lightbox */
 .lightbox{
   position:fixed;inset:0;z-index:60;background:rgba(10,14,23,.9);backdrop-filter:blur(6px);
   display:none;align-items:center;justify-content:center;padding:18px;
 }
 .lightbox.open{display:flex}
 .lb-wrap{max-width:1100px;width:100%;display:flex;flex-direction:column;gap:12px;align-items:center}
-.lb-wrap img{max-width:100%;max-height:78dvh;border-radius:12px;box-shadow:0 24px 64px rgba(0,0,0,.5);background:#0f172a}
+.lb-wrap canvas{max-width:100%;max-height:74dvh;width:auto;height:auto;border-radius:10px;box-shadow:0 24px 64px rgba(0,0,0,.5);background:#fff}
+.lb-meta{color:#e2e8f0;font-size:12px;font-weight:700;text-align:center}
 .lb-bar{
   display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;
   background:rgba(255,255,255,.1);padding:8px 14px;border-radius:999px;backdrop-filter:blur(8px);
@@ -278,6 +343,7 @@ body{overflow:hidden}
 }
 .lb-btn:hover{background:rgba(255,255,255,.24)}
 .lb-btn.primary{background:#fff;color:#0f172a;border-color:#fff}
+.lb-btn.active{background:#3b82f6;border-color:#3b82f6;color:#fff}
 .lb-close{
   position:fixed;top:14px;left:14px;width:40px;height:40px;border-radius:50%;border:0;
   background:rgba(255,255,255,.16);color:#fff;font-size:22px;cursor:pointer;display:grid;place-items:center;
@@ -285,7 +351,7 @@ body{overflow:hidden}
 .lb-close:hover{background:rgba(255,255,255,.28)}
 
 .toast{
-  position:fixed;bottom:92px;left:50%;transform:translateX(-50%);display:none;
+  position:fixed;bottom:96px;left:50%;transform:translateX(-50%);display:none;
   padding:9px 16px;background:#0f172a;color:#fff;border-radius:999px;font-size:12.5px;font-weight:600;
   box-shadow:0 10px 26px rgba(0,0,0,.22);z-index:70;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis;
 }
@@ -298,9 +364,14 @@ body{overflow:hidden}
   .sidebar{position:fixed;top:0;right:0;bottom:0;max-width:84vw;margin-right:0 !important;transform:translateX(100%);box-shadow:-12px 0 32px rgba(0,0,0,.12)}
   .sidebar.mobile-open{transform:translateX(0)}
   .sb-backdrop.open{display:block}
-  .starters{grid-template-columns:1fr}
+  .starters{grid-template-columns:1fr 1fr}
   .banner-grid.two{grid-template-columns:1fr}
   .unlimited-pill{padding:4px 9px;font-size:10.5px}
+  .sp-grid{grid-template-columns:1fr auto 1fr}
+  .sp-grid .sp-unit-wrap{grid-column:1 / -1}
+}
+@media(max-width:520px){
+  .starters{grid-template-columns:1fr}
 }
 </style>
 </head>
@@ -308,7 +379,7 @@ body{overflow:hidden}
 <div class="app">
   <div class="sb-backdrop" id="sbBackdrop"></div>
 
-  <!-- Collapsible Chat History Sidebar -->
+  <!-- Sidebar -->
   <aside class="sidebar" id="sidebar" aria-label="سجل التصميمات">
     <div class="sb-top">
       <div class="sb-brand">
@@ -323,15 +394,15 @@ body{overflow:hidden}
       <span style="font-size:17px;line-height:1">+</span>
     </button>
 
-    <div class="sb-label">تصميماتك السابقة</div>
+    <div class="sb-label">تصميمات العملاء السابقة</div>
     <div class="chat-list" id="chatList"></div>
 
     <div class="sb-foot">
-      تصميم بنرات ويافطات طباعة إبداعية بالذكاء الاصطناعي بدون حد يومي — كل محادثاتك محفوظة تلقائياً على جهازك.
+      تصميم يافطات، كروت، روشتات، فولدرات، وبروشورات بمقاسات طباعة مضبوطة (سم/مم + DPI فعلي) جاهزة لـ Photoshop و CorelDRAW.
     </div>
   </aside>
 
-  <!-- Main ChatGPT-like Workspace -->
+  <!-- Main Workspace -->
   <main class="main">
     <header class="topbar" id="topbar">
       <div class="top-right">
@@ -352,61 +423,123 @@ body{overflow:hidden}
 
     <div class="thread-scroll" id="threadScroll">
       <div class="thread-inner">
-        <!-- Welcome screen (shown when conversation is empty) -->
+        <!-- Welcome Screen -->
         <section class="welcome" id="welcome">
           <div class="welcome-mark">✦</div>
           <h1>ماذا تريد أن تصمّم لمطبعتك اليوم؟</h1>
-          <p>اكتب وصف البنر أو اليافطة أو الرول أب بحرية — وسأصمّمه لك بالكامل بتصميم إعلاني إبداعي جاهز للطباعة تماماً مثل ChatGPT، ويمكنك تعديله بالمحادثة في أي لحظة.</p>
+          <p>اختر نوع المطبوع وحدّد المقاس بالسنتيمتر أو المليمتر، واكتب الوصف بالعربي — ليخرج لك التصميم إبداعياً مثل ChatGPT وبالمقاس الفعلي المضبوط تماماً بعد التحميل.</p>
 
           <div class="starters" id="starters">
-            <button type="button" class="starter" data-ratio="16:9" data-prompt="صمّم بنر عرضي فخم جاهز للطباعة لمطعم مشويات اسمه «مشويات الشام»، ألوان أسود وذهبي مع لهب خفيف وصور مشويات شهية، واكتب رقم التواصل 01012345678 بخط عربي إعلاني بارز وأنيق">
-              <strong>بنر واجهة مطعم مشويات</strong>
-              <span>تصميم عرضي فخم بألوان أسود وذهبي وخطوط عربية بارزة جاهز للطباعة</span>
+            <button type="button" class="starter" data-product="sign" data-w="300" data-h="100" data-unit="cm" data-dpi="72" data-prompt="صمّم يافطة محل عرضية مبهرة لـ «مطبعة طارق أبو همام» لخدمات الطباعة على الملابس والتيشيرتات والبنرات وواجهات الكلادينج بألوان كحلي وذهبي وتايبوجرافي عربي بارز وقوي">
+              <div class="st-top"><strong>يافطة محل / بنر</strong><span class="st-dim">300×100 سم</span></div>
+              <span>لافتة واجهة عرضية عالية الوضوح وجاهزة لطباعة الفليكس والبنر</span>
             </button>
-            <button type="button" class="starter" data-ratio="3:1" data-prompt="صمّم يافطة محل عرضية طويلة 3×1 مبهرة لـ «مطبعة طارق أبو همام» للطباعة على الملابس والتيشيرتات والبنرات والكلادينج، بتكوين جرافيكي عصري ثلاثي الأبعاد وألوان كحلي وذهبي فاخرة">
-              <strong>يافطة محل 3×1 لمطبعة</strong>
-              <span>لافتة واجهة طويلة لمطبعة طارق أبو همام بتصميم إعلاني عصري 3D</span>
+            <button type="button" class="starter" data-product="card" data-w="9" data-h="5" data-unit="cm" data-dpi="300" data-prompt="صمّم كارت شخصي فاخر باسم «طارق أبو همام — مدير مطبعة طارق للدعاية والإعلان» بألوان كحلي مطفي وذهبي، يظهر رقم الهاتف 01012345678 والعنوان قنا بتصميم عصري مسطّح جاهز للطباعة">
+              <div class="st-top"><strong>كارت شخصي</strong><span class="st-dim">9×5 سم</span></div>
+              <span>تصميم كارت مسطّح بدقة 300 DPI مع هوامش أمان للقص</span>
             </button>
-            <button type="button" class="starter" data-ratio="9:16" data-prompt="صمّم رول أب طباعة طولي راقٍ ونظيف لمركز أسنان اسمه «سمايل كلينك» بألوان أبيض وتركواز ولمسات ذهبية، يوضح خدمات تجميل وتقويم وزراعة الأسنان بأسلوب عصري فاخر">
-              <strong>رول أب طولي لعيادة / معرض</strong>
-              <span>تصميم ستاند طباعة طولي بتوزيع جرافيكي متوازن ونظيف</span>
+            <button type="button" class="starter" data-product="rx" data-w="14.8" data-h="21" data-unit="cm" data-dpi="300" data-prompt="صمّم روشتة طبيب أنيقة باسم «د. أحمد محمود — استشاري أمراض الباطنة والقلب» بألوان أزرق طبي وتركواز هادئ، مع مساحة بيضاء واسعة ونظيفة للكتابة في المنتصف وبيانات العيادة والمواعيد والهاتف في الأسفل">
+              <div class="st-top"><strong>روشتة طبيب</strong><span class="st-dim">14.8×21 سم</span></div>
+              <span>روشتة A5 احترافية بمساحة كتابة بيضاء واسعة وهيدر طبي أنيق</span>
             </button>
-            <button type="button" class="starter" data-ratio="3:4" data-prompt="صمّم بوستر طباعة A4 جريء ولافت للانتباه لعرض «تخفيضات حتى 50%» لمتجر ملابس رجالي عصري، بتكوين إعلاني حديث وتايبوجرافي عربي ضخم ومميز">
-              <strong>بوستر عروض وتخفيضات A4</strong>
-              <span>تصميم بوستر طباعة احترافي بعناوين عربية قوية وجذابة</span>
+            <button type="button" class="starter" data-product="folder" data-w="22" data-h="31" data-unit="cm" data-dpi="300" data-prompt="صمّم غلاف فولدر شركات فخم لـ «شركة النخبة للتطوير العقاري» بألوان أخضر زمردي وذهبي وأشكال هندسية معمارية حديثة وبيانات التواصل في الأسفل">
+              <div class="st-top"><strong>فولدر شركات</strong><span class="st-dim">22×31 سم</span></div>
+              <span>تصميم غلاف فولدر مغلق أو مفتوح بدقة طباعة 300 DPI</span>
+            </button>
+            <button type="button" class="starter" data-product="brochure" data-w="21" data-h="29.7" data-unit="cm" data-dpi="300" data-prompt="صمّم بروشور إعلاني جذاب لـ «مطعم مشويات الشام» يعرض وجبات المشويات والعروض العائلية «خصم 25%» بألوان داكنة وذهبية شهية ورقم الدليفري 01012345678">
+              <div class="st-top"><strong>بروشور إعلاني</strong><span class="st-dim">A4 • 21×29.7</span></div>
+              <span>فلاير أو بروشور ثلاثي الطي بتوزيع إعلاني واضح وجذاب</span>
+            </button>
+            <button type="button" class="starter" data-product="sign" data-w="80" data-h="200" data-unit="cm" data-dpi="100" data-prompt="صمّم رول أب طولي عصري لمركز أسنان «سمايل كلينك» بألوان أبيض وتركواز ولمسات ذهبية يعرض خدمات التجميل والزراعة والتقويم بأسلوب راقٍ للطباعة">
+              <div class="st-top"><strong>رول أب / ستاند</strong><span class="st-dim">80×200 سم</span></div>
+              <span>تصميم رول أب طولي جاهز للطباعة بالمقاس الفعلي</span>
             </button>
           </div>
         </section>
 
-        <!-- Chat messages -->
+        <!-- Chat Thread -->
         <section class="messages hidden" id="messages" aria-live="polite"></section>
       </div>
     </div>
 
-    <!-- Floating ChatGPT-style Composer -->
+    <!-- Bottom Composer -->
     <div class="composer-area">
       <div class="composer-inner">
+        <!-- Floating Exact Print Size Popover -->
+        <div class="size-popover" id="sizePopover" role="dialog" aria-label="تحديد مقاس الطباعة بدقة">
+          <div class="sp-head">
+            <strong id="spTitle">تحديد مقاس الطباعة المضبوط</strong>
+            <button type="button" class="icon-btn" id="closeSizePop" style="width:28px;height:28px;font-size:16px" aria-label="إغلاق">×</button>
+          </div>
+
+          <div class="sp-presets" id="spPresets"></div>
+
+          <div class="sp-grid">
+            <div class="sp-field">
+              <label for="spWidth">العرض</label>
+              <input id="spWidth" class="sp-input" type="number" step="0.1" min="1" value="300">
+            </div>
+            <button type="button" class="sp-swap" id="spSwap" title="قلب العرض والارتفاع">⇄</button>
+            <div class="sp-field">
+              <label for="spHeight">الارتفاع</label>
+              <input id="spHeight" class="sp-input" type="number" step="0.1" min="1" value="100">
+            </div>
+            <div class="sp-field sp-unit-wrap">
+              <label for="spUnit">الوحدة</label>
+              <select id="spUnit" class="sp-select">
+                <option value="cm" selected>سم</option>
+                <option value="mm">مم</option>
+                <option value="px">بكسل</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="sp-row2">
+            <div class="sp-field">
+              <label for="spDpi">دقة الطباعة (DPI)</label>
+              <select id="spDpi" class="sp-select" style="direction:rtl;font-size:11.5px">
+                <option value="300">300 DPI — طباعة ورقية</option>
+                <option value="150">150 DPI — رول أب / ديجيتال</option>
+                <option value="100">100 DPI — بنرات متوسطة</option>
+                <option value="72">72 DPI — يافطات كبيرة</option>
+              </select>
+            </div>
+            <label class="sp-check" for="spBleed" style="margin-top:16px">
+              <input id="spBleed" type="checkbox">
+              <span>+3 مم هوامش قص (Bleed)</span>
+            </label>
+          </div>
+
+          <div class="sp-summary" id="spSummary"></div>
+        </div>
+
         <div class="attach-bar hidden" id="attachBar"></div>
 
         <div class="composer-box">
-          <button type="button" class="attach-btn" id="attachBtn" title="إرفاق شعار أو صورة منتج" aria-label="إرفاق صورة">+</button>
+          <button type="button" class="attach-btn" id="attachBtn" title="إرفاق شعار العميل أو صورة منتج" aria-label="إرفاق صورة">+</button>
           <input id="fileInput" type="file" accept="image/*" multiple class="hidden">
-          <textarea id="promptInput" class="prompt-input" rows="1" placeholder="اوصف البنر أو اليافطة المطلوبة (الاسم، النشاط، الألوان، رقم الهاتف)…"></textarea>
+          <textarea id="promptInput" class="prompt-input" rows="1" placeholder="اوصف التصميم المطلوب (الاسم، التخصص/النشاط، الألوان، رقم الهاتف، العنوان)…"></textarea>
           <button type="button" class="send-btn" id="sendBtn" title="إرسال للتصميم" aria-label="إرسال">↑</button>
         </div>
 
         <div class="quick-bar">
-          <div class="size-pills" id="sizePills" aria-label="مقاس الطباعة">
-            <button type="button" class="size-pill active" data-ratio="16:9">بنر عريض 16:9</button>
-            <button type="button" class="size-pill" data-ratio="3:1">يافطة 3×1</button>
-            <button type="button" class="size-pill" data-ratio="9:16">رول أب 9:16</button>
-            <button type="button" class="size-pill" data-ratio="3:4">بوستر A4</button>
-            <button type="button" class="size-pill" data-ratio="1:1">مربع 1:1</button>
+          <div class="prod-pills" id="prodPills" aria-label="نوع المطبوع">
+            <button type="button" class="prod-pill active" data-product="sign">يافطة / بنر</button>
+            <button type="button" class="prod-pill" data-product="card">كارت شخصي</button>
+            <button type="button" class="prod-pill" data-product="rx">روشتة طبيب</button>
+            <button type="button" class="prod-pill" data-product="folder">فولدر</button>
+            <button type="button" class="prod-pill" data-product="brochure">بروشور إعلاني</button>
           </div>
 
-          <div class="count-toggle" id="countToggle" title="عدد التصميمات في الرد الواحد">
-            <button type="button" class="count-opt active" data-count="1">1 تصميم</button>
-            <button type="button" class="count-opt" data-count="2">2 تصميم</button>
+          <div class="right-controls">
+            <button type="button" class="size-trigger" id="sizeTrigger" title="تغيير المقاس بالسم أو المم أو البكسل">
+              <span id="sizeTriggerText">📐 300 × 100 سم</span>
+              <span>▾</span>
+            </button>
+            <div class="count-toggle" id="countToggle" title="عدد التصميمات">
+              <button type="button" class="count-opt active" data-count="1">1</button>
+              <button type="button" class="count-opt" data-count="2">2</button>
+            </div>
           </div>
         </div>
       </div>
@@ -414,13 +547,16 @@ body{overflow:hidden}
   </main>
 </div>
 
-<!-- Fullscreen Print Preview Lightbox -->
-<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="معاينة التصميم للطباعة">
+<!-- Lightbox with EXACT Print-Dimension Canvas Preview -->
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="معاينة التصميم بالمقاس الفعلي">
   <button type="button" class="lb-close" id="lbClose" aria-label="إغلاق">×</button>
   <div class="lb-wrap">
-    <img id="lbImg" alt="معاينة التصميم بالحجم الكامل">
+    <canvas id="lbCanvas"></canvas>
+    <div class="lb-meta" id="lbMeta"></div>
     <div class="lb-bar">
-      <button type="button" class="lb-btn primary" id="lbPng">تنزيل للطباعة PNG ↓</button>
+      <button type="button" class="lb-btn active" id="lbFitCover">ملء المقاس بالكامل</button>
+      <button type="button" class="lb-btn" id="lbFitContain">احتواء بدون قص</button>
+      <button type="button" class="lb-btn primary" id="lbPng">تنزيل PNG بالمقاس المضبوط ↓</button>
       <button type="button" class="lb-btn" id="lbJpg">تنزيل JPG</button>
       <button type="button" class="lb-btn" id="lbEdit">تعديل بالمحادثة ✎</button>
     </div>
@@ -435,12 +571,62 @@ const DEFAULT_API = /^https?:$/.test(location.protocol) && !location.hostname.en
   : 'https://tarekhammam.vercel.app';
 const API_BASE = window.BANRIFY_API_URL !== undefined ? window.BANRIFY_API_URL : DEFAULT_API;
 
-const RATIO_META = {
-  '16:9': { label: 'بنر عريض 16:9', w: 16, h: 9, css: '16 / 9' },
-  '3:1':  { label: 'يافطة 3×1',     w: 3,  h: 1, css: '3 / 1'  },
-  '9:16': { label: 'رول أب 9:16',   w: 9,  h: 16, css: '9 / 16' },
-  '3:4':  { label: 'بوستر A4',      w: 3,  h: 4, css: '3 / 4'  },
-  '1:1':  { label: 'مربع 1:1',      w: 1,  h: 1, css: '1 / 1'  },
+// Print-Shop Product Catalog (Egyptian / International Press Standards)
+const PRODUCTS = {
+  sign: {
+    label: 'يافطة / بنر',
+    defaultSize: { w: 300, h: 100, unit: 'cm', dpi: 72, bleed: false },
+    presets: [
+      { label: 'يافطة 300×100 سم', w: 300, h: 100, unit: 'cm', dpi: 72 },
+      { label: 'يافطة 200×100 سم', w: 200, h: 100, unit: 'cm', dpi: 72 },
+      { label: 'يافطة 400×100 سم', w: 400, h: 100, unit: 'cm', dpi: 72 },
+      { label: 'رول أب 80×200 سم', w: 80,  h: 200, unit: 'cm', dpi: 100 },
+      { label: 'بنر 150×100 سم',  w: 150, h: 100, unit: 'cm', dpi: 100 },
+    ],
+    guide: 'Flat 2D print-ready wide-format commercial shopfront sign / flex banner (NOT a 3D wall mockup). Ultra-bold high-visibility Arabic shop name, strong contrast, sculpted commercial lighting, realistic visuals, safe outer mounting margins.',
+  },
+  card: {
+    label: 'كارت شخصي',
+    defaultSize: { w: 9, h: 5, unit: 'cm', dpi: 300, bleed: false },
+    presets: [
+      { label: '9×5 سم (قياسي مصري)', w: 9,   h: 5,   unit: 'cm', dpi: 300 },
+      { label: '8.5×5.5 سم (أوروبي)', w: 8.5, h: 5.5, unit: 'cm', dpi: 300 },
+      { label: '5×9 سم (طولي)',       w: 5,   h: 9,   unit: 'cm', dpi: 300 },
+    ],
+    guide: 'Flat 2D full-bleed print-ready luxury business card graphic design (NOT a 3D tilted desk mockup). Clean executive layout, crisp brand/person name, job title, phone/WhatsApp/address icons, refined accent shapes, generous safe inner trim margins away from all edges.',
+  },
+  rx: {
+    label: 'روشتة طبيب',
+    defaultSize: { w: 14.8, h: 21, unit: 'cm', dpi: 300, bleed: false },
+    presets: [
+      { label: '14.8×21 سم (A5 قياسي)', w: 14.8, h: 21,   unit: 'cm', dpi: 300 },
+      { label: '15×21 سم',             w: 15,   h: 21,   unit: 'cm', dpi: 300 },
+      { label: '14×20 سم',             w: 14,   h: 20,   unit: 'cm', dpi: 300 },
+      { label: '21×29.7 سم (A4)',      w: 21,   h: 29.7, unit: 'cm', dpi: 300 },
+    ],
+    guide: 'Flat 2D print-ready Egyptian/Arab medical doctor prescription pad (روشتة طبيب) — NOT a 3D photo mockup. Elegant medical header at the top (doctor name, specialty, qualifications, medical emblem); a LARGE BRIGHT CLEAN WHITE unobstructed writable body in the middle (~65% pure white space with crisp "Rx" mark and only an ultra-faint subtle watermark so the doctor can write clearly); and a neat clinic address, working hours, and booking phone footer bar at the bottom.',
+  },
+  folder: {
+    label: 'فولدر',
+    defaultSize: { w: 22, h: 31, unit: 'cm', dpi: 300, bleed: false },
+    presets: [
+      { label: '22×31 سم (غلاف مغلق)', w: 22, h: 31,   unit: 'cm', dpi: 300 },
+      { label: '44×31 سم (مفتوح كامل)', w: 44, h: 31,   unit: 'cm', dpi: 300 },
+      { label: '21×29.7 سم (A4)',      w: 21, h: 29.7, unit: 'cm', dpi: 300 },
+    ],
+    guide: 'Flat 2D full-bleed print-ready corporate presentation folder graphic design (NOT a 3D mockup). Authoritative executive brand cover with sleek diagonal architectural geometry, brand accent colors, prominent company name/logo zone, crisp contact strip, safe folding and trim margins.',
+  },
+  brochure: {
+    label: 'بروشور إعلاني',
+    defaultSize: { w: 21, h: 29.7, unit: 'cm', dpi: 300, bleed: false },
+    presets: [
+      { label: '21×29.7 سم (A4)',         w: 21,   h: 29.7, unit: 'cm', dpi: 300 },
+      { label: '29.7×21 سم (ثلاثي الطي)', w: 29.7, h: 21,   unit: 'cm', dpi: 300 },
+      { label: '14.8×21 سم (A5)',         w: 14.8, h: 21,   unit: 'cm', dpi: 300 },
+      { label: '10×21 سم (DL طولي)',      w: 10,   h: 21,   unit: 'cm', dpi: 300 },
+    ],
+    guide: 'Flat 2D full-bleed print-ready advertising brochure / promotional flyer graphic design (NOT a 3D folded mockup). Bold commercial Arabic hero headline, structured service/product visual blocks, realistic hero imagery blended with modern graphic shapes, offer/discount callout badge, clean bottom contact bar, safe print margins.',
+  },
 };
 
 const MODEL_NAMES = {
@@ -460,18 +646,20 @@ const FALLBACK_MODELS = [
 
 const EDIT_INTENT_RE = /^(?:عدل|عدّل|غير|غيّر|كبر|كبّر|صغر|صغّر|شيل|احذف|امسح|اضف|أضف|ضيف|خلي|خلّي|بدل|بدّل|استبدل|حول|حوّل|حسن|حسّن|زود|زوّد|نقص|نقّص|اكتب|اجعل|خليه|خلّيه|تعديل)/i;
 
+const MAX_CANVAS_SIDE = 6000; // Safe cross-browser max side without OOM while keeping exact physical cm via DPI!
+
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 
-let selectedRatio = '16:9';
+let selectedProduct = 'sign';
+let currentSpec = { ...PRODUCTS.sign.defaultSize }; // { w, h, unit, dpi, bleed }
 let selectedCount = 1;
-let attachedImages = []; // user uploaded logo/product refs for next message
-let editTarget = null;   // { src, ratio } when editing an existing banner
+let attachedImages = [];
+let editTarget = null; // { src, product, spec }
 let isGenerating = false;
 let currentChat = createEmptyChat();
 let allChats = [];
-let activeLightboxSrc = '';
-let activeLightboxRatio = '16:9';
+let activeLightbox = null; // { src, spec, product, fit: 'cover'|'contain' }
 let serverHasGemini = false;
 let toastTimer;
 
@@ -480,7 +668,7 @@ function createEmptyChat() {
     id: 'chat_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
     title: 'تصميم جديد',
     updatedAt: Date.now(),
-    messages: [], // { role: 'user'|'ai', text, ratio, attachments?, images?, model?, error?, isEdit? }
+    messages: [],
   };
 }
 
@@ -489,7 +677,223 @@ function toast(msg) {
   el.textContent = msg;
   el.style.display = 'block';
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { el.style.display = 'none'; }, 3200);
+  toastTimer = setTimeout(() => { el.style.display = 'none'; }, 3400);
+}
+
+// =========================================================================
+// Exact Print Dimension Math & Binary PNG (pHYs) / JPEG (JFIF) DPI Injection
+// =========================================================================
+function computeExportMetrics(spec) {
+  const rawW = Math.max(0.5, Number(spec.w) || 10);
+  const rawH = Math.max(0.5, Number(spec.h) || 10);
+  const unit = ['cm', 'mm', 'px'].includes(spec.unit) ? spec.unit : 'cm';
+  const reqDpi = Math.min(600, Math.max(24, Number(spec.dpi) || 300));
+  const bleed = Boolean(spec.bleed);
+
+  let cmW, cmH, pxW, pxH, effectiveDpi;
+
+  if (unit === 'px') {
+    pxW = Math.min(MAX_CANVAS_SIDE, Math.max(32, Math.round(rawW)));
+    pxH = Math.min(MAX_CANVAS_SIDE, Math.max(32, Math.round(rawH)));
+    effectiveDpi = reqDpi;
+    cmW = (pxW / effectiveDpi) * 2.54;
+    cmH = (pxH / effectiveDpi) * 2.54;
+  } else {
+    const baseCmW = unit === 'mm' ? rawW / 10 : rawW;
+    const baseCmH = unit === 'mm' ? rawH / 10 : rawH;
+    // +3mm bleed on each side = +0.6 cm total width and height
+    cmW = bleed ? baseCmW + 0.6 : baseCmW;
+    cmH = bleed ? baseCmH + 0.6 : baseCmH;
+
+    let idealPxW = Math.round((cmW / 2.54) * reqDpi);
+    let idealPxH = Math.round((cmH / 2.54) * reqDpi);
+
+    if (Math.max(idealPxW, idealPxH) > MAX_CANVAS_SIDE) {
+      // Pick the highest integer DPI that fits inside MAX_CANVAS_SIDE, then compute exact pixels for that DPI
+      // so (px / effectiveDpi) * 2.54 matches the exact requested cm to within ~0.2mm in Photoshop/CorelDRAW!
+      effectiveDpi = Math.max(10, Math.floor((MAX_CANVAS_SIDE * 2.54) / Math.max(cmW, cmH)));
+      pxW = Math.max(32, Math.round((cmW / 2.54) * effectiveDpi));
+      pxH = Math.max(32, Math.round((cmH / 2.54) * effectiveDpi));
+    } else {
+      pxW = Math.max(32, idealPxW);
+      pxH = Math.max(32, idealPxH);
+      effectiveDpi = reqDpi;
+    }
+  }
+
+  const fmtNum = n => Number(n.toFixed(1)).toString();
+  const unitAr = unit === 'cm' ? 'سم' : unit === 'mm' ? 'مم' : 'بكسل';
+  const shortLabel = unit === 'px'
+    ? `${pxW} × ${pxH} بكسل`
+    : `${fmtNum(rawW)} × ${fmtNum(rawH)} ${unitAr}${bleed ? ' (+قص)' : ''}`;
+
+  // Simplified ratio clamped safely for AI generation (1:3 to 3:1)
+  const r = cmW / cmH;
+  let genW, genH;
+  if (r >= 1) {
+    const clamped = Math.min(3, r);
+    genH = 10;
+    genW = Math.round(clamped * 10);
+  } else {
+    const clamped = Math.min(3, 1 / r);
+    genW = 10;
+    genH = Math.round(clamped * 10);
+  }
+  const gcd = (a, b) => (b ? gcd(b, a % b) : a);
+  const g = gcd(genW, genH);
+  genW /= g;
+  genH /= g;
+
+  return {
+    pxW,
+    pxH,
+    cmW,
+    cmH,
+    effectiveDpi,
+    reqDpi,
+    shortLabel,
+    fileTag: unit === 'px'
+      ? `${pxW}x${pxH}px`
+      : `${fmtNum(cmW)}x${fmtNum(cmH)}cm-${effectiveDpi}dpi`,
+    aspectCss: `${pxW} / ${pxH}`,
+    genRatio: { w: genW, h: genH },
+    genRatioStr: `${genW}:${genH}`,
+  };
+}
+
+// IEEE 802.3 CRC-32 for PNG pHYs chunk
+const CRC_TABLE = (() => {
+  const t = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+    t[n] = c >>> 0;
+  }
+  return t;
+})();
+
+function crc32(bytes) {
+  let c = 0xffffffff;
+  for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xff] ^ (c >>> 8);
+  return (c ^ 0xffffffff) >>> 0;
+}
+
+function injectPngDpi(pngBytes, dpi) {
+  // Verify PNG signature
+  if (pngBytes.length < 33 || pngBytes[0] !== 0x89 || pngBytes[1] !== 0x50) return pngBytes;
+  const view = new DataView(pngBytes.buffer, pngBytes.byteOffset, pngBytes.byteLength);
+  const ihdrLen = view.getUint32(8, false);
+  const insertAt = 8 + 4 + 4 + ihdrLen + 4;
+
+  const ppm = Math.round(dpi / 0.0254); // pixels per meter
+  const chunk = new Uint8Array(21);
+  const cv = new DataView(chunk.buffer);
+  cv.setUint32(0, 9, false);        // length = 9
+  chunk.set([0x70, 0x48, 0x59, 0x73], 4); // "pHYs"
+  cv.setUint32(8, ppm, false);      // X pixels per meter
+  cv.setUint32(12, ppm, false);     // Y pixels per meter
+  chunk[16] = 1;                    // unit = meter
+  const crc = crc32(chunk.subarray(4, 17));
+  cv.setUint32(17, crc, false);
+
+  const out = new Uint8Array(pngBytes.length + chunk.length);
+  out.set(pngBytes.subarray(0, insertAt), 0);
+  out.set(chunk, insertAt);
+  out.set(pngBytes.subarray(insertAt), insertAt + chunk.length);
+  return out;
+}
+
+function injectJpegDpi(jpgBytes, dpi) {
+  if (jpgBytes.length < 20 || jpgBytes[0] !== 0xff || jpgBytes[1] !== 0xd8) return jpgBytes;
+  const d = Math.min(65535, Math.max(1, Math.round(dpi)));
+
+  // If JFIF APP0 segment exists right after SOI, patch units + X/Y density in place
+  if (
+    jpgBytes[2] === 0xff && jpgBytes[3] === 0xe0 &&
+    jpgBytes[6] === 0x4a && jpgBytes[7] === 0x46 && jpgBytes[8] === 0x49 && jpgBytes[9] === 0x46 && jpgBytes[10] === 0x00
+  ) {
+    const out = new Uint8Array(jpgBytes);
+    out[13] = 1; // dots per inch
+    out[14] = (d >> 8) & 0xff;
+    out[15] = d & 0xff;
+    out[16] = (d >> 8) & 0xff;
+    out[17] = d & 0xff;
+    return out;
+  }
+
+  // Otherwise insert a clean 18-byte JFIF APP0 header at offset 2
+  const app0 = new Uint8Array([
+    0xff, 0xe0, 0x00, 0x10,
+    0x4a, 0x46, 0x49, 0x46, 0x00,
+    0x01, 0x01, 0x01,
+    (d >> 8) & 0xff, d & 0xff,
+    (d >> 8) & 0xff, d & 0xff,
+    0x00, 0x00,
+  ]);
+  const out = new Uint8Array(jpgBytes.length + app0.length);
+  out.set(jpgBytes.subarray(0, 2), 0);
+  out.set(app0, 2);
+  out.set(jpgBytes.subarray(2), 2 + app0.length);
+  return out;
+}
+
+async function renderExactPrintCanvas(src, spec, fit = 'cover', targetCanvas = null) {
+  const m = computeExportMetrics(spec);
+  const im = new Image();
+  if (!src.startsWith('data:')) im.crossOrigin = 'anonymous';
+  await new Promise((res, rej) => { im.onload = res; im.onerror = rej; im.src = src; });
+
+  const c = targetCanvas || document.createElement('canvas');
+  c.width = m.pxW;
+  c.height = m.pxH;
+  const ctx = c.getContext('2d');
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, m.pxW, m.pxH);
+
+  if (fit === 'contain') {
+    const scale = Math.min(m.pxW / im.naturalWidth, m.pxH / im.naturalHeight);
+    const dw = Math.round(im.naturalWidth * scale);
+    const dh = Math.round(im.naturalHeight * scale);
+    const dx = Math.round((m.pxW - dw) / 2);
+    const dy = Math.round((m.pxH - dh) / 2);
+    ctx.drawImage(im, 0, 0, im.naturalWidth, im.naturalHeight, dx, dy, dw, dh);
+  } else {
+    const scale = Math.max(m.pxW / im.naturalWidth, m.pxH / im.naturalHeight);
+    const sw = m.pxW / scale;
+    const sh = m.pxH / scale;
+    const sx = (im.naturalWidth - sw) / 2;
+    const sy = (im.naturalHeight - sh) / 2;
+    ctx.drawImage(im, sx, sy, sw, sh, 0, 0, m.pxW, m.pxH);
+  }
+  return { canvas: c, metrics: m };
+}
+
+async function downloadExactPrintFile(src, spec, product = 'sign', format = 'png', fit = 'cover') {
+  try {
+    const { canvas, metrics } = await renderExactPrintCanvas(src, spec, fit);
+    const mime = format === 'jpg' ? 'image/jpeg' : 'image/png';
+    const rawBlob = await new Promise((res, rej) => {
+      canvas.toBlob(b => (b ? res(b) : rej(new Error('تعذر تجهيز ملف الطباعة'))), mime, format === 'jpg' ? 0.96 : undefined);
+    });
+    const rawBytes = new Uint8Array(await rawBlob.arrayBuffer());
+    const finalBytes = format === 'jpg'
+      ? injectJpegDpi(rawBytes, metrics.effectiveDpi)
+      : injectPngDpi(rawBytes, metrics.effectiveDpi);
+
+    const blob = new Blob([finalBytes], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.download = `banrify-${product}-${metrics.fileTag}-${metrics.pxW}x${metrics.pxH}.${format}`;
+    a.href = url;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    toast(`تم التحميل بالمقاس المضبوط: ${metrics.shortLabel} (${metrics.pxW}×${metrics.pxH}px • ${metrics.effectiveDpi} DPI)`);
+  } catch (err) {
+    toast(err.message || 'تعذر تصدير الملف');
+  }
 }
 
 // =========================================================================
@@ -502,9 +906,8 @@ function openDB() {
   return new Promise((resolve, reject) => {
     const req = indexedDB.open(DB_NAME, 1);
     req.onupgradeneeded = () => {
-      const db = req.result;
-      if (!db.objectStoreNames.contains(STORE)) {
-        db.createObjectStore(STORE, { keyPath: 'id' });
+      if (!req.result.objectStoreNames.contains(STORE)) {
+        req.result.createObjectStore(STORE, { keyPath: 'id' });
       }
     };
     req.onsuccess = () => resolve(req.result);
@@ -533,9 +936,7 @@ async function dbLoadChats() {
       req.onsuccess = () => res((req.result || []).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)));
       req.onerror = () => rej(req.error);
     });
-  } catch {
-    return [];
-  }
+  } catch { return []; }
 }
 
 async function dbDeleteChat(id) {
@@ -549,6 +950,98 @@ async function dbDeleteChat(id) {
     });
   } catch {}
 }
+
+// =========================================================================
+// Product & Exact Size Popover Controls
+// =========================================================================
+function updateSizeUI() {
+  const m = computeExportMetrics(currentSpec);
+  $('#sizeTriggerText').textContent = `📐 ${m.shortLabel}`;
+  $('#spTitle').textContent = `مقاس ${PRODUCTS[selectedProduct]?.label || 'التصميم'} للطباعة`;
+  $('#spWidth').value = currentSpec.w;
+  $('#spHeight').value = currentSpec.h;
+  $('#spUnit').value = currentSpec.unit;
+  $('#spDpi').value = String(currentSpec.dpi);
+  $('#spBleed').checked = Boolean(currentSpec.bleed);
+  $('#spBleed').disabled = currentSpec.unit === 'px';
+
+  const dpiNote = m.effectiveDpi !== m.reqDpi
+    ? ` (تم ضبط DPI تلقائياً إلى ${m.effectiveDpi} للحفاظ على المقاس الفعلي بدقة بدون بطء المتصفح)`
+    : '';
+  $('#spSummary').innerHTML = `المقاس الفعلي بعد التحميل في Photoshop / CorelDRAW:<br><span>${m.cmW.toFixed(1)} × ${m.cmH.toFixed(1)} cm</span> • <span>${m.pxW} × ${m.pxH} px</span> • <span>${m.effectiveDpi} DPI</span>${dpiNote}`;
+
+  renderSizePresets();
+}
+
+function renderSizePresets() {
+  const wrap = $('#spPresets');
+  wrap.innerHTML = '';
+  const list = PRODUCTS[selectedProduct]?.presets || [];
+  list.forEach(p => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    const isAct = Number(currentSpec.w) === p.w && Number(currentSpec.h) === p.h && currentSpec.unit === p.unit;
+    btn.className = 'sp-preset' + (isAct ? ' active' : '');
+    btn.textContent = p.label;
+    btn.onclick = () => {
+      currentSpec = { ...currentSpec, w: p.w, h: p.h, unit: p.unit, dpi: p.dpi };
+      updateSizeUI();
+    };
+    wrap.appendChild(btn);
+  });
+}
+
+function selectProduct(prodKey, customSize = null) {
+  if (!PRODUCTS[prodKey]) return;
+  selectedProduct = prodKey;
+  $$('.prod-pill').forEach(p => p.classList.toggle('active', p.dataset.product === prodKey));
+  currentSpec = customSize ? { bleed: false, ...customSize } : { ...PRODUCTS[prodKey].defaultSize };
+  updateSizeUI();
+}
+
+$$('.prod-pill').forEach(p => { p.onclick = () => selectProduct(p.dataset.product); });
+
+$('#sizeTrigger').onclick = e => {
+  e.stopPropagation();
+  $('#sizePopover').classList.toggle('open');
+};
+$('#closeSizePop').onclick = () => $('#sizePopover').classList.remove('open');
+document.addEventListener('click', e => {
+  const pop = $('#sizePopover');
+  if (pop.classList.contains('open') && !pop.contains(e.target) && !$('#sizeTrigger').contains(e.target)) {
+    pop.classList.remove('open');
+  }
+});
+
+['#spWidth', '#spHeight'].forEach(sel => {
+  $(sel).addEventListener('input', () => {
+    const v = parseFloat($(sel).value);
+    if (Number.isFinite(v) && v > 0) {
+      if (sel === '#spWidth') currentSpec.w = v;
+      else currentSpec.h = v;
+      updateSizeUI();
+    }
+  });
+});
+$('#spUnit').addEventListener('change', e => {
+  currentSpec.unit = e.target.value;
+  if (currentSpec.unit === 'px') currentSpec.bleed = false;
+  updateSizeUI();
+});
+$('#spDpi').addEventListener('change', e => {
+  currentSpec.dpi = Number(e.target.value) || 300;
+  updateSizeUI();
+});
+$('#spBleed').addEventListener('change', e => {
+  currentSpec.bleed = e.target.checked;
+  updateSizeUI();
+});
+$('#spSwap').onclick = () => {
+  const tmp = currentSpec.w;
+  currentSpec.w = currentSpec.h;
+  currentSpec.h = tmp;
+  updateSizeUI();
+};
 
 // =========================================================================
 // Sidebar & Navigation
@@ -588,7 +1081,7 @@ function renderChatList() {
   const list = $('#chatList');
   list.innerHTML = '';
   if (!allChats.length) {
-    list.innerHTML = '<div style="padding:14px 12px;font-size:12px;color:var(--muted)">ستظهر هنا محادثات تصميماتك السابقة تلقائياً.</div>';
+    list.innerHTML = '<div style="padding:14px 12px;font-size:12px;color:var(--muted)">ستظهر هنا محادثات تصميمات العملاء السابقة تلقائياً.</div>';
     return;
   }
   allChats.forEach(chat => {
@@ -597,7 +1090,6 @@ function renderChatList() {
     btn.role = 'button';
     btn.tabIndex = 0;
 
-    // Last generated image thumbnail if any
     let thumbSrc = '';
     for (let i = chat.messages.length - 1; i >= 0; i--) {
       if (chat.messages[i].images?.length) { thumbSrc = chat.messages[i].images[0]; break; }
@@ -611,7 +1103,7 @@ function renderChatList() {
 
     const title = document.createElement('span');
     title.className = 'ci-title';
-    title.textContent = chat.title || 'تصميم بنر';
+    title.textContent = chat.title || 'تصميم';
     btn.appendChild(title);
 
     const del = document.createElement('button');
@@ -648,15 +1140,8 @@ function renderChatList() {
 }
 
 // =========================================================================
-// Composer Controls (Attachments, Print Sizes, Auto-resize)
+// Composer Inputs, Attachments & Lightbox
 // =========================================================================
-function selectRatio(r) {
-  if (!RATIO_META[r]) return;
-  selectedRatio = r;
-  $$('.size-pill').forEach(p => p.classList.toggle('active', p.dataset.ratio === r));
-}
-
-$$('.size-pill').forEach(p => { p.onclick = () => selectRatio(p.dataset.ratio); });
 $$('.count-opt').forEach(b => {
   b.onclick = () => {
     selectedCount = Number.parseInt(b.dataset.count, 10) || 1;
@@ -667,28 +1152,29 @@ $$('.count-opt').forEach(b => {
 const promptInput = $('#promptInput');
 function autoGrowInput() {
   promptInput.style.height = 'auto';
-  promptInput.style.height = Math.min(180, Math.max(38, promptInput.scrollHeight)) + 'px';
+  promptInput.style.height = Math.min(170, Math.max(38, promptInput.scrollHeight)) + 'px';
 }
 promptInput.addEventListener('input', autoGrowInput);
 promptInput.addEventListener('keydown', e => {
-  if (e.key === 'Enter' && !e.shiftKey) {
-    e.preventDefault();
-    handleSend();
-  }
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSend(); }
 });
 $('#sendBtn').onclick = () => handleSend();
 
-// Starter prompts (1-click send!)
 $$('.starter').forEach(btn => {
   btn.onclick = () => {
-    if (btn.dataset.ratio) selectRatio(btn.dataset.ratio);
+    selectProduct(btn.dataset.product || 'sign', {
+      w: parseFloat(btn.dataset.w) || 300,
+      h: parseFloat(btn.dataset.h) || 100,
+      unit: btn.dataset.unit || 'cm',
+      dpi: parseInt(btn.dataset.dpi, 10) || 300,
+      bleed: false,
+    });
     promptInput.value = btn.dataset.prompt || '';
     autoGrowInput();
     handleSend();
   };
 });
 
-// File attachment (client logo / product image)
 function readImageAsDataUrl(file, maxDim = 1024) {
   return new Promise((resolve, reject) => {
     const fr = new FileReader();
@@ -717,17 +1203,15 @@ $('#fileInput').onchange = async e => {
   const remain = Math.max(0, 4 - attachedImages.length);
   if (!remain) { toast('يمكن إرفاق 4 صور كحد أقصى'); e.target.value = ''; return; }
   try {
-    for (const f of files.slice(0, remain)) {
-      attachedImages.push(await readImageAsDataUrl(f, 1024));
-    }
+    for (const f of files.slice(0, remain)) attachedImages.push(await readImageAsDataUrl(f, 1024));
     renderAttachBar();
   } catch (err) { toast(err.message); }
   finally { e.target.value = ''; }
 };
 
-function setEditTarget(src, ratio) {
-  editTarget = { src, ratio: ratio || selectedRatio };
-  if (ratio && RATIO_META[ratio]) selectRatio(ratio);
+function setEditTarget(src, product, spec) {
+  editTarget = { src, product: product || selectedProduct, spec: spec ? { ...spec } : { ...currentSpec } };
+  if (product && PRODUCTS[product]) selectProduct(product, editTarget.spec);
   renderAttachBar();
   promptInput.focus();
   toast('اكتب التعديل المطلوب على هذا التصميم واضغط إرسال');
@@ -736,10 +1220,7 @@ function setEditTarget(src, ratio) {
 function renderAttachBar() {
   const bar = $('#attachBar');
   bar.innerHTML = '';
-  if (!editTarget && !attachedImages.length) {
-    bar.classList.add('hidden');
-    return;
-  }
+  if (!editTarget && !attachedImages.length) { bar.classList.add('hidden'); return; }
   bar.classList.remove('hidden');
 
   if (editTarget) {
@@ -752,7 +1233,6 @@ function renderAttachBar() {
     const rm = document.createElement('button');
     rm.type = 'button';
     rm.textContent = '×';
-    rm.title = 'إلغاء التعديل وإنشاء تصميم جديد';
     rm.onclick = () => { editTarget = null; renderAttachBar(); };
     chip.append(im, span, rm);
     bar.appendChild(chip);
@@ -774,47 +1254,31 @@ function renderAttachBar() {
   });
 }
 
-// =========================================================================
-// Download & Lightbox
-// =========================================================================
-async function downloadBanner(src, format = 'png') {
+// Lightbox
+async function renderLightbox() {
+  if (!activeLightbox) return;
   try {
-    const im = new Image();
-    if (!src.startsWith('data:')) im.crossOrigin = 'anonymous';
-    await new Promise((res, rej) => { im.onload = res; im.onerror = rej; im.src = src; });
-    const c = document.createElement('canvas');
-    c.width = im.naturalWidth;
-    c.height = im.naturalHeight;
-    c.getContext('2d').drawImage(im, 0, 0);
-    const mime = format === 'jpg' ? 'image/jpeg' : 'image/png';
-    const ext = format === 'jpg' ? 'jpg' : 'png';
-    const a = document.createElement('a');
-    a.download = `banrify-print-${c.width}x${c.height}.${ext}`;
-    a.href = format === 'jpg' ? c.toDataURL(mime, 0.96) : c.toDataURL(mime);
-    a.click();
-    toast(`تم تنزيل التصميم (${c.width} × ${c.height}) بصيغة ${ext.toUpperCase()}`);
-  } catch {
-    const a = document.createElement('a');
-    a.download = `banrify-print.${format}`;
-    a.href = src;
-    a.target = '_blank';
-    a.click();
-  }
+    const { metrics } = await renderExactPrintCanvas(activeLightbox.src, activeLightbox.spec, activeLightbox.fit, $('#lbCanvas'));
+    $('#lbMeta').textContent = `${PRODUCTS[activeLightbox.product]?.label || 'تصميم'} • ${metrics.shortLabel} • ${metrics.pxW} × ${metrics.pxH} px • ${metrics.effectiveDpi} DPI`;
+    $('#lbFitCover').classList.toggle('active', activeLightbox.fit === 'cover');
+    $('#lbFitContain').classList.toggle('active', activeLightbox.fit === 'contain');
+  } catch {}
 }
 
-function openLightbox(src, ratio) {
-  activeLightboxSrc = src;
-  activeLightboxRatio = ratio || '16:9';
-  $('#lbImg').src = src;
+function openLightbox(src, product, spec) {
+  activeLightbox = { src, product: product || selectedProduct, spec: spec ? { ...spec } : { ...currentSpec }, fit: 'cover' };
   $('#lightbox').classList.add('open');
+  renderLightbox();
 }
-function closeLightbox() { $('#lightbox').classList.remove('open'); }
+function closeLightbox() { $('#lightbox').classList.remove('open'); activeLightbox = null; }
 $('#lbClose').onclick = closeLightbox;
 $('#lightbox').onclick = e => { if (e.target === $('#lightbox')) closeLightbox(); };
-$('#lbPng').onclick = () => downloadBanner(activeLightboxSrc, 'png');
-$('#lbJpg').onclick = () => downloadBanner(activeLightboxSrc, 'jpg');
-$('#lbEdit').onclick = () => { closeLightbox(); setEditTarget(activeLightboxSrc, activeLightboxRatio); };
-document.addEventListener('keydown', e => { if (e.key === 'Escape') closeLightbox(); });
+$('#lbFitCover').onclick = () => { if (activeLightbox) { activeLightbox.fit = 'cover'; renderLightbox(); } };
+$('#lbFitContain').onclick = () => { if (activeLightbox) { activeLightbox.fit = 'contain'; renderLightbox(); } };
+$('#lbPng').onclick = () => { if (activeLightbox) downloadExactPrintFile(activeLightbox.src, activeLightbox.spec, activeLightbox.product, 'png', activeLightbox.fit); };
+$('#lbJpg').onclick = () => { if (activeLightbox) downloadExactPrintFile(activeLightbox.src, activeLightbox.spec, activeLightbox.product, 'jpg', activeLightbox.fit); };
+$('#lbEdit').onclick = () => { if (activeLightbox) { const t = activeLightbox; closeLightbox(); setEditTarget(t.src, t.product, t.spec); } };
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeLightbox(); $('#sizePopover').classList.remove('open'); } });
 
 // =========================================================================
 // Thread Rendering
@@ -823,7 +1287,6 @@ function scrollThreadToBottom() {
   const sc = $('#threadScroll');
   requestAnimationFrame(() => { sc.scrollTop = sc.scrollHeight; });
 }
-
 $('#threadScroll').addEventListener('scroll', e => {
   $('#topbar').classList.toggle('scrolled', e.target.scrollTop > 8);
 });
@@ -845,6 +1308,8 @@ function renderThread() {
   currentChat.messages.forEach((msg, msgIdx) => {
     const el = document.createElement('div');
     el.className = `msg msg-${msg.role}`;
+    const spec = msg.spec || PRODUCTS[msg.product || 'sign'].defaultSize;
+    const m = computeExportMetrics(spec);
 
     if (msg.role === 'user') {
       const bubble = document.createElement('div');
@@ -853,10 +1318,10 @@ function renderThread() {
 
       const meta = document.createElement('div');
       meta.className = 'user-meta';
-      const rTag = document.createElement('span');
-      rTag.className = 'meta-tag';
-      rTag.textContent = RATIO_META[msg.ratio]?.label || msg.ratio || '16:9';
-      meta.appendChild(rTag);
+      const pTag = document.createElement('span');
+      pTag.className = 'meta-tag';
+      pTag.textContent = `${PRODUCTS[msg.product]?.label || 'تصميم'} • ${m.shortLabel}`;
+      meta.appendChild(pTag);
       if (msg.isEdit) {
         const eTag = document.createElement('span');
         eTag.className = 'meta-tag';
@@ -876,7 +1341,6 @@ function renderThread() {
         });
         bubble.appendChild(thumbs);
       }
-
       el.appendChild(bubble);
     } else {
       const row = document.createElement('div');
@@ -892,10 +1356,9 @@ function renderThread() {
       if (msg.loading) {
         const loadCard = document.createElement('div');
         loadCard.className = 'loading-card';
-        loadCard.style.aspectRatio = RATIO_META[msg.ratio]?.css || '16 / 9';
         loadCard.innerHTML = `
-          <div class="loading-status" id="liveLoadStatus">${msg.loadingText || 'جاري التفكير وتصميم البنر للطباعة…'}</div>
-          <div class="loading-sub">${MODEL_NAMES[msg.model] || msg.model || 'GPT Image 2.6'} • ${RATIO_META[msg.ratio]?.label || msg.ratio}</div>
+          <div class="loading-status" id="liveLoadStatus">${msg.loadingText || 'جاري تجهيز التصميم الجاهز للطباعة…'}</div>
+          <div class="loading-sub">${PRODUCTS[msg.product]?.label || 'تصميم'} • ${m.shortLabel} (${m.pxW}×${m.pxH} px • ${m.effectiveDpi} DPI)</div>
         `;
         body.appendChild(loadCard);
       } else if (msg.error) {
@@ -921,11 +1384,25 @@ function renderThread() {
 
             const stage = document.createElement('div');
             stage.className = 'banner-stage';
-            stage.onclick = () => openLightbox(src, msg.ratio);
+            stage.onclick = () => openLightbox(src, msg.product, spec);
+
+            const frame = document.createElement('div');
+            frame.className = 'banner-frame';
+            frame.style.aspectRatio = m.aspectCss;
+            // Constrain tall portrait frames nicely inside the chat column
+            if (m.pxH > m.pxW) frame.style.maxWidth = '380px';
             const im = document.createElement('img');
             im.src = src;
-            im.alt = 'تصميم بنر جاهز للطباعة';
-            stage.appendChild(im);
+            im.alt = `${PRODUCTS[msg.product]?.label || 'تصميم'} ${m.shortLabel}`;
+            frame.appendChild(im);
+            stage.appendChild(frame);
+
+            const specStrip = document.createElement('div');
+            specStrip.className = 'spec-strip';
+            specStrip.innerHTML = `
+              <span>${PRODUCTS[msg.product]?.label || 'تصميم'} • ${m.shortLabel}</span>
+              <code>${m.pxW} × ${m.pxH} px • ${m.effectiveDpi} DPI</code>
+            `;
 
             const acts = document.createElement('div');
             acts.className = 'banner-actions';
@@ -936,13 +1413,13 @@ function renderThread() {
             const editBtn = document.createElement('button');
             editBtn.type = 'button';
             editBtn.className = 'ba-btn';
-            editBtn.textContent = 'تعديل هذا التصميم ✎';
-            editBtn.onclick = () => setEditTarget(src, msg.ratio);
+            editBtn.textContent = 'تعديل ✎';
+            editBtn.onclick = () => setEditTarget(src, msg.product, spec);
 
             const regenBtn = document.createElement('button');
             regenBtn.type = 'button';
             regenBtn.className = 'ba-btn';
-            regenBtn.textContent = 'فكرة بديلة ↻';
+            regenBtn.textContent = 'بديل ↻';
             regenBtn.onclick = () => {
               const prevUser = findPreviousUserMessage(msgIdx);
               if (prevUser) regenerateFromPrompt(prevUser);
@@ -951,8 +1428,8 @@ function renderThread() {
             const zoomBtn = document.createElement('button');
             zoomBtn.type = 'button';
             zoomBtn.className = 'ba-btn';
-            zoomBtn.textContent = 'تكبير ⤢';
-            zoomBtn.onclick = () => openLightbox(src, msg.ratio);
+            zoomBtn.textContent = 'معاينة ⤢';
+            zoomBtn.onclick = () => openLightbox(src, msg.product, spec);
 
             leftG.append(editBtn, regenBtn, zoomBtn);
 
@@ -963,17 +1440,17 @@ function renderThread() {
             jpgBtn.type = 'button';
             jpgBtn.className = 'ba-btn';
             jpgBtn.textContent = 'JPG';
-            jpgBtn.onclick = () => downloadBanner(src, 'jpg');
+            jpgBtn.onclick = () => downloadExactPrintFile(src, spec, msg.product, 'jpg', 'cover');
 
             const pngBtn = document.createElement('button');
             pngBtn.type = 'button';
             pngBtn.className = 'ba-btn primary';
-            pngBtn.textContent = 'تنزيل للطباعة PNG ↓';
-            pngBtn.onclick = () => downloadBanner(src, 'png');
+            pngBtn.textContent = 'تنزيل PNG بالمقاس المضبوط ↓';
+            pngBtn.onclick = () => downloadExactPrintFile(src, spec, msg.product, 'png', 'cover');
 
             rightG.append(jpgBtn, pngBtn);
             acts.append(leftG, rightG);
-            card.append(stage, acts);
+            card.append(stage, specStrip, acts);
             grid.appendChild(card);
           });
 
@@ -998,11 +1475,11 @@ function findPreviousUserMessage(aiIndex) {
   return null;
 }
 
-function getLatestGeneratedImage() {
+function getLatestGeneratedDesign() {
   for (let i = currentChat.messages.length - 1; i >= 0; i--) {
     const m = currentChat.messages[i];
     if (m.role === 'ai' && m.images?.length) {
-      return { src: m.images[0], ratio: m.ratio || selectedRatio };
+      return { src: m.images[0], product: m.product || selectedProduct, spec: m.spec || { ...currentSpec } };
     }
   }
   return null;
@@ -1014,38 +1491,41 @@ function setLiveLoadText(txt) {
 }
 
 // =========================================================================
-// Creative Print-Banner Art Director + Unlimited Multi-Model Generation
+// Print-Product Art Director + Multi-Model Generation
 // =========================================================================
-function buildFallbackPrintPrompts(userText, ratio, count, isEdit) {
-  const rLabel = RATIO_META[ratio]?.label || ratio;
+function buildFallbackPrintPrompts(userText, product, metrics, count, isEdit) {
+  const prod = PRODUCTS[product] || PRODUCTS.sign;
   if (isEdit) {
     return Array.from({ length: count }, (_, i) => [
-      `Edit the attached commercial Arabic print banner design strictly following this client instruction: ${userText}.`,
-      'Keep the agency-grade commercial graphic layout, sharp print clarity, and unchanged elements intact.',
-      'Render any requested Arabic text, names, or phone numbers with 100% accurate, bold, cleanly connected right-to-left Arabic commercial display typography.',
-      i > 0 ? 'Offer a subtly refined alternate visual polish for the requested edit.' : '',
+      `Edit the attached flat 2D print-ready Arabic ${prod.label} (${metrics.shortLabel}) strictly according to this instruction: ${userText}.`,
+      'Keep it strictly a flat full-bleed press-ready graphic file (NO 3D desk/wall mockup perspective), preserving unchanged elements and sharp commercial print clarity.',
+      'Render every Arabic name, title, specialty, offer, address, or phone number with 100% accurate, bold, cleanly connected right-to-left Arabic commercial typography.',
+      i > 0 ? 'Refine visual balance slightly while fulfilling the exact requested edit.' : '',
     ].filter(Boolean).join(' '));
   }
 
   const dirs = [
-    'Flagship Arab advertising agency graphic design (Cairo/Dubai commercial print standard): complete non-traditional creative layout with bold integrated Arabic display typography, sculptural lighting, realistic hero imagery blended with sleek modern 3D/geometric graphic accents, rich contrast, clean print-safe margins.',
-    'Distinct alternative agency creative concept: bold asymmetrical commercial banner layout, dramatic high-impact color palette, refined luxury graphic framing, prominent modern Arabic display typography, realistic tactile detail, ready for wide-format print.',
+    'Flagship Arab print-shop & agency standard (Cairo/Dubai commercial press quality), full-bleed flat 2D print artwork filling 100% of the canvas edge-to-edge, NO 3D mockup shadows or wooden table.',
+    'Fresh distinct commercial agency layout direction, flat 2D edge-to-edge print file with high contrast and clean safe trim margins.',
   ];
+
   return Array.from({ length: count }, (_, i) => [
-    `Create a complete, eye-catching, ready-to-print commercial Arabic graphic banner (${rLabel}, aspect ratio ${ratio}) for: ${userText}.`,
-    'Integrate every Arabic business name, slogan, offer, address, and phone number mentioned by the user VERBATIM in Arabic using bold, crystal-clear, properly connected right-to-left commercial Arabic display typography.',
+    `Create a flat 2D full-bleed print-ready Arabic ${prod.label} (exact dimensions ${metrics.shortLabel}) for: ${userText}.`,
+    prod.guide,
+    'Integrate every Arabic business name, doctor name, specialty, slogan, offer, address, and phone number requested by the user VERBATIM in Arabic with crisp, properly connected right-to-left modern Arabic typography.',
     dirs[i % dirs.length],
   ].join(' '));
 }
 
-async function craftPrintArtDirection(userText, ratio, count, isEdit, inputImages) {
+async function craftPrintArtDirection(userText, product, spec, count, isEdit, inputImages) {
+  const metrics = computeExportMetrics(spec);
+  const prod = PRODUCTS[product] || PRODUCTS.sign;
   const historySummary = currentChat.messages
     .slice(-6)
     .filter(m => m.role === 'user' && m.text)
     .map(m => `- ${m.text}`)
     .join('\n');
 
-  // 1) Try Vercel Gemini Print Art Director if available (very strong Egyptian Arabic understanding)
   if (serverHasGemini) {
     try {
       const r = await fetch(API_BASE + '/api/generate', {
@@ -1053,7 +1533,10 @@ async function craftPrintArtDirection(userText, ratio, count, isEdit, inputImage
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           prompt: userText,
-          ratio,
+          productType: product,
+          aspectW: metrics.genRatio.w,
+          aspectH: metrics.genRatio.h,
+          sizeLabel: metrics.shortLabel,
           count,
           isEdit,
           historySummary,
@@ -1071,20 +1554,20 @@ async function craftPrintArtDirection(userText, ratio, count, isEdit, inputImage
     } catch {}
   }
 
-  // 2) Try Puter.js client-side Creative Director (no API keys needed!)
   if (typeof puter !== 'undefined' && puter.ai && typeof puter.ai.chat === 'function') {
     try {
       const directorPrompt = [
-        'You are an award-winning Arab commercial graphic designer & creative director for a print shop (wide-format banners, shopfront signs, roll-ups, A4 posters).',
+        'You are an award-winning Arab commercial print graphic designer for a real print shop in Egypt.',
+        `PRINT PRODUCT: ${prod.label} | EXACT TARGET DIMENSIONS: ${metrics.shortLabel} (aspect ${metrics.genRatioStr}).`,
+        `SPECIFICATION: ${prod.guide}`,
         isEdit
-          ? `EDIT REQUEST on the attached banner design: ${userText}`
-          : `NEW COMMERCIAL PRINT BANNER REQUEST: ${userText}`,
-        `Target print format & aspect ratio: ${ratio} (${RATIO_META[ratio]?.label || ratio}).`,
-        historySummary ? `Recent chat context:\n${historySummary}` : '',
-        'RULES:',
-        '- Engineer a ChatGPT-grade, creative, non-traditional, COMPLETE commercial graphic design prompt (NOT a plain background photo!). Include bold graphic layout, sculpted studio lighting, realistic subject/product visuals, sleek 3D/vector accents, strong print contrast, and print-safe margins.',
-        '- CRITICAL: Keep EVERY Arabic business name, slogan, discount, address, and phone number requested by the user VERBATIM in Arabic inside double quotes (never translate Arabic names/copy to English), and require crisp, bold, properly connected right-to-left Arabic commercial display typography.',
-        '- Understand Egyptian trade terms accurately (مطبعة = print studio, يافطة = shopfront sign, كلادينج = aluminum cladding facade, تيشيرتات = printed cotton t-shirts, رول أب = vertical roll-up banner).',
+          ? `EDIT REQUEST on the attached flat print file: ${userText}`
+          : `NEW PRINT DESIGN REQUEST: ${userText}`,
+        historySummary ? `Recent context:\n${historySummary}` : '',
+        'CRITICAL RULES:',
+        '- Output MUST be a FLAT 2D FULL-BLEED PRESS-READY FILE filling 100% of the canvas edge-to-edge — NEVER render a 3D mockup, angled card on a table, hand holding paper, or building facade!',
+        '- Keep EVERY Arabic name, doctor title, specialty, slogan, offer, address, and phone number VERBATIM in Arabic inside double quotes (never translate Arabic names/copy to English), with bold, legible, properly connected right-to-left Arabic typography.',
+        '- For روشتة طبيب (doctor prescription): MUST leave a large clean pure white writable center area (~65% height) with only a faint watermark, medical header at top, and clinic address/hours/phone bar at bottom.',
         `- Return ONLY valid JSON: {"reply":"1 short friendly Arabic sentence","prompts":[${count} vivid English art-direction prompt string(s)]}`,
       ].filter(Boolean).join('\n');
 
@@ -1106,7 +1589,7 @@ async function craftPrintArtDirection(userText, ratio, count, isEdit, inputImage
   }
 
   return {
-    prompts: buildFallbackPrintPrompts(userText, ratio, count, isEdit),
+    prompts: buildFallbackPrintPrompts(userText, product, metrics, count, isEdit),
     reply: '',
   };
 }
@@ -1130,33 +1613,29 @@ async function normalizeToDataUrl(imgEl) {
   } catch {}
 
   try {
-    if (!imgEl.complete) {
-      await new Promise(res => { imgEl.onload = res; imgEl.onerror = res; });
-    }
+    if (!imgEl.complete) await new Promise(res => { imgEl.onload = res; imgEl.onerror = res; });
     const c = document.createElement('canvas');
     c.width = imgEl.naturalWidth || 1024;
     c.height = imgEl.naturalHeight || 1024;
     c.getContext('2d').drawImage(imgEl, 0, 0);
     return c.toDataURL('image/png');
-  } catch {
-    return src;
-  }
+  } catch { return src; }
 }
 
-async function generateSingleBanner(promptText, ratio, modelId, inputImages) {
-  const meta = RATIO_META[ratio] || RATIO_META['16:9'];
+async function generateSingleDesign(promptText, spec, modelId, inputImages) {
+  const m = computeExportMetrics(spec);
   const opts = { model: modelId };
 
   if (modelId === 'gpt-image-2.6-flare') {
     opts.provider = 'openai';
     opts.quality = 'high';
-    opts.ratio = { w: meta.w, h: meta.h };
+    opts.ratio = { w: m.genRatio.w, h: m.genRatio.h };
   } else if (modelId === 'gemini-3-pro-image' || modelId === 'gemini-3.1-flash-image') {
     opts.provider = 'gemini';
     opts.quality = '2K';
-    opts.ratio = { w: meta.w, h: meta.h };
+    opts.ratio = { w: m.genRatio.w, h: m.genRatio.h };
   } else if (modelId === 'black-forest-labs/flux-2-pro') {
-    opts.aspect_ratio = ratio === '3:1' ? '21:9' : ratio;
+    opts.aspect_ratio = m.genRatioStr;
   }
 
   if (inputImages.length && modelId !== 'black-forest-labs/flux-schnell') {
@@ -1167,12 +1646,11 @@ async function generateSingleBanner(promptText, ratio, modelId, inputImages) {
   return await normalizeToDataUrl(imgEl);
 }
 
-async function generateBannersWithFailover(prompts, ratio, primaryModel, inputImages) {
+async function generateDesignsWithFailover(prompts, spec, primaryModel, inputImages) {
   if (typeof puter === 'undefined' || !puter.ai || typeof puter.ai.txt2img !== 'function') {
     throw new Error('لم يكتمل تحميل محرك التصميم بعد — تحقق من اتصال الإنترنت وأعد المحاولة.');
   }
 
-  // Clean one-time Puter sign-in so parallel requests never trigger duplicate popups
   if (puter.auth && typeof puter.auth.isSignedIn === 'function' && !puter.auth.isSignedIn()) {
     setLiveLoadText('خطوة سريعة لمرة واحدة: أكمل تسجيل الدخول المجاني في نافذة Puter للتصميم بدون حد يومي…');
     try {
@@ -1189,7 +1667,7 @@ async function generateBannersWithFailover(prompts, ratio, primaryModel, inputIm
     let lastErr = null;
     for (const candidate of chain) {
       try {
-        const dataUrl = await generateSingleBanner(p, ratio, candidate, inputImages);
+        const dataUrl = await generateSingleDesign(p, spec, candidate, inputImages);
         usedModel = candidate;
         return dataUrl;
       } catch (err) {
@@ -1215,14 +1693,16 @@ async function handleSend(customOverride = null) {
   const text = (customOverride ? customOverride.text : promptInput.value).trim();
   if (!text) return;
 
+  $('#sizePopover').classList.remove('open');
+
   const modelId = $('#modelSelect').value;
-  const ratio = customOverride?.ratio || selectedRatio;
+  const product = customOverride?.product || selectedProduct;
+  const spec = customOverride?.spec ? { ...customOverride.spec } : { ...currentSpec };
   const count = customOverride?.count || selectedCount;
 
-  // Determine whether this is an edit of a previous banner
   let baseEdit = customOverride ? (customOverride.editTarget || null) : editTarget;
   if (!baseEdit && !attachedImages.length && EDIT_INTENT_RE.test(text)) {
-    const latest = getLatestGeneratedImage();
+    const latest = getLatestGeneratedDesign();
     if (latest) baseEdit = latest;
   }
 
@@ -1239,14 +1719,15 @@ async function handleSend(customOverride = null) {
   }
 
   if (!currentChat.messages.length) {
-    currentChat.title = text.slice(0, 44) + (text.length > 44 ? '…' : '');
+    currentChat.title = `${PRODUCTS[product]?.label || 'تصميم'}: ${text.slice(0, 32)}${text.length > 32 ? '…' : ''}`;
   }
   currentChat.updatedAt = Date.now();
 
   currentChat.messages.push({
     role: 'user',
     text,
-    ratio,
+    product,
+    spec,
     isEdit,
     attachments: refs,
   });
@@ -1254,8 +1735,9 @@ async function handleSend(customOverride = null) {
   const aiPlaceholder = {
     role: 'ai',
     loading: true,
-    loadingText: isEdit ? 'جاري تعديل التصميم حسب طلبك…' : 'جاري صياغة الفكرة وتصميم البنر للطباعة…',
-    ratio,
+    loadingText: isEdit ? 'جاري تعديل التصميم حسب طلبك…' : `جاري تصميم ${PRODUCTS[product]?.label || 'المطبوع'} بالمقاس المضبوط…`,
+    product,
+    spec,
     model: modelId,
   };
   currentChat.messages.push(aiPlaceholder);
@@ -1266,25 +1748,26 @@ async function handleSend(customOverride = null) {
   renderThread();
 
   try {
-    const { prompts, reply } = await craftPrintArtDirection(text, ratio, count, isEdit, inputImages);
-    setLiveLoadText(isEdit ? 'جاري تطبيق التعديل على التصميم بدقة طباعة عالية…' : 'جاري رسم التصميم الإعلاني وتنسيق الخط العربي…');
+    const { prompts, reply } = await craftPrintArtDirection(text, product, spec, count, isEdit, inputImages);
+    setLiveLoadText(isEdit ? 'جاري تطبيق التعديل بدقة طباعة عالية…' : 'جاري رسم التصميم الجاهز للطباعة وتنسيق الخط العربي…');
 
-    const { images, usedModel } = await generateBannersWithFailover(prompts, ratio, modelId, inputImages);
+    const { images, usedModel } = await generateDesignsWithFailover(prompts, spec, modelId, inputImages);
+    const m = computeExportMetrics(spec);
 
     const defaultReply = isEdit
-      ? `تم تعديل التصميم بناءً على طلبك (${MODEL_NAMES[usedModel] || usedModel}) — يمكنك تنزيله للطباعة أو طلب أي تعديل آخر مباشرة.`
-      : `تفضل التصميم الجاهز للطباعة (${MODEL_NAMES[usedModel] || usedModel} • ${RATIO_META[ratio]?.label || ratio}) — اكتب أي تعديل في المحادثة أو اضغط «تعديل هذا التصميم» لتطويره.`;
+      ? `تم تعديل التصميم (${MODEL_NAMES[usedModel] || usedModel}) — جاهز للتحميل بالمقاس المضبوط ${m.shortLabel}.`
+      : `تفضل تصميم ${PRODUCTS[product]?.label || 'المطبوع'} جاهز للطباعة بالمقاس المضبوط (${m.shortLabel} • ${m.effectiveDpi} DPI) — اضغط «تنزيل PNG» ليفتح مباشرة بنفس المقاس في Photoshop و CorelDRAW.`;
 
     currentChat.messages[aiIndex] = {
       role: 'ai',
       text: reply || defaultReply,
       images,
-      ratio,
+      product,
+      spec,
       model: usedModel,
     };
     currentChat.updatedAt = Date.now();
 
-    // Persist conversation to IndexedDB
     allChats = [currentChat, ...allChats.filter(c => c.id !== currentChat.id)];
     await dbSaveChat(currentChat);
     renderChatList();
@@ -1292,7 +1775,8 @@ async function handleSend(customOverride = null) {
     currentChat.messages[aiIndex] = {
       role: 'ai',
       error: err.message || 'حدث خطأ أثناء التصميم — حاول مرة أخرى.',
-      ratio,
+      product,
+      spec,
       model: modelId,
     };
   } finally {
@@ -1307,7 +1791,8 @@ function regenerateFromPrompt(userMsg) {
   if (isGenerating) return;
   handleSend({
     text: userMsg.text,
-    ratio: userMsg.ratio || selectedRatio,
+    product: userMsg.product || selectedProduct,
+    spec: userMsg.spec || { ...currentSpec },
     count: selectedCount,
     attachments: userMsg.attachments || [],
     editTarget: null,
@@ -1315,6 +1800,7 @@ function regenerateFromPrompt(userMsg) {
 }
 
 // Startup
+updateSizeUI();
 (async () => {
   allChats = await dbLoadChats();
   renderChatList();
