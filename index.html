@@ -512,6 +512,56 @@ body{overflow:hidden}
 @media(min-width:861px){
   .sidebar:not(.collapsed) ~ .main #openSidebarBtn{display:none}
 }
+/* Interactive In-Design AI Edit Studio Modal */
+.aie-modal-card{max-width:860px}
+.aie-stage{
+  position:relative;display:flex;align-items:center;justify-content:center;
+  background:#0f172a;border-radius:14px;padding:12px;overflow:hidden;
+  border:1px solid var(--line);min-height:220px;user-select:none;
+}
+.aie-canvas-wrap{
+  position:relative;display:inline-block;max-width:100%;max-height:46vh;
+  border-radius:8px;overflow:hidden;box-shadow:0 12px 30px rgba(0,0,0,.45);
+  touch-action:none;cursor:crosshair;
+}
+.aie-canvas-wrap canvas{display:block;max-width:100%;max-height:46vh;width:auto;height:auto}
+#aieMaskCanvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:auto}
+.aie-toolbar{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+  margin:10px 0 12px;padding:9px 12px;border-radius:11px;background:var(--bg-soft);border:1px solid var(--line);
+  font-size:12px;
+}
+.aie-tools-grp{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.aie-region-badge{
+  display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;
+  font-size:11.5px;font-weight:700;background:#fff;border:1px solid var(--line);color:var(--ink-2);
+}
+.aie-region-badge.marked{background:var(--accent-soft);border-color:var(--accent-border);color:var(--accent)}
+.aie-chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.aie-chip{
+  border:1px solid var(--line);background:#fff;color:var(--ink-2);border-radius:999px;
+  padding:5px 11px;font:600 11.5px/1.3 var(--font);cursor:pointer;transition:.14s;
+}
+.aie-chip:hover{border-color:var(--accent-border);background:var(--accent-soft);color:var(--accent)}
+.aie-fidelity{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.aie-fid-btn{
+  border:1px solid var(--line);background:#fff;border-radius:11px;padding:8px 11px;text-align:right;
+  cursor:pointer;font-family:var(--font);transition:.14s;
+}
+.aie-fid-btn strong{display:block;font-size:12.5px;color:var(--ink)}
+.aie-fid-btn span{display:block;font-size:11px;color:var(--muted);margin-top:2px}
+.aie-fid-btn.active{border-color:var(--accent);background:var(--accent-soft)}
+.aie-fid-btn.active strong{color:var(--accent)}
+.aie-textarea{
+  width:100%;min-height:76px;resize:vertical;border:1.5px solid var(--line-2);border-radius:12px;
+  padding:10px 12px;font:500 13.5px/1.6 var(--font);color:var(--ink);outline:none;background:#fff;
+}
+.aie-textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.aie-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:12px}
+.aie-hint{font-size:11.5px;color:var(--muted)}
+.ba-btn.edit-brand{border-color:var(--accent-border);background:var(--accent-soft);color:var(--accent)}
+.ba-btn.edit-brand:hover{background:var(--accent);color:#fff;border-color:var(--accent)}
+
 @media(max-width:860px){
   .sidebar{position:fixed;top:0;right:0;bottom:0;max-width:86vw;margin-right:0 !important;transform:translateX(100%);box-shadow:-12px 0 32px rgba(0,0,0,.15)}
   .sidebar.mobile-open{transform:translateX(0)}
@@ -805,20 +855,80 @@ service cloud.firestore {
       </div>
 
       <div class="cfg-field">
-        <label for="byokBaseUrl">رابط الخادم (OpenAI-Compatible Base URL)</label>
+        <label for="byokBaseUrl">رابط الخادم (OpenAI-Compatible أو Gemini Base URL)</label>
         <input id="byokBaseUrl" type="url" dir="ltr" placeholder="https://api.openai.com/v1" value="https://api.openai.com/v1">
       </div>
       <div class="cfg-field">
         <label for="byokApiKey">مفتاح الـ API الخاص (يُحفظ على جهازك فقط في المتصفح)</label>
-        <input id="byokApiKey" type="password" dir="ltr" placeholder="sk-...">
+        <input id="byokApiKey" type="password" dir="ltr" placeholder="sk-... أو AIza...">
       </div>
       <div class="cfg-field">
-        <label for="byokModel">اسم الموديل</label>
-        <input id="byokModel" type="text" dir="ltr" placeholder="gpt-image-1" value="gpt-image-1">
+        <label for="byokModel">اسم الموديل (يدعم التعديل داخل التصميم نفسه)</label>
+        <input id="byokModel" type="text" dir="ltr" placeholder="gpt-image-1 أو gemini-2.5-flash-image-preview" value="gpt-image-1">
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
         <button type="button" class="ba-btn primary" id="saveByokBtn">حفظ الإعدادات والتفعيل</button>
         <button type="button" class="ba-btn" id="clearByokBtn">مسح المفتاح</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Interactive In-Design AI Edit Studio Modal (التحكم في التعديل داخل التصميم نفسه) -->
+<div class="modal-backdrop" id="aiEditModal" role="dialog" aria-modal="true" aria-label="التحكم في التعديل داخل التصميم">
+  <div class="modal-card aie-modal-card">
+    <div class="modal-head">
+      <h2>✎ التحكم في التعديل داخل التصميم نفسه</h2>
+      <button type="button" class="icon-btn" id="closeAiEditModal" aria-label="إغلاق">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="aie-stage">
+        <div class="aie-canvas-wrap" id="aieCanvasWrap">
+          <canvas id="aieBaseCanvas"></canvas>
+          <canvas id="aieMaskCanvas"></canvas>
+        </div>
+      </div>
+
+      <div class="aie-toolbar">
+        <div class="aie-tools-grp">
+          <span style="font-weight:700;color:var(--ink)">🎯 ظلّل مكان التعديل بالفرشاة (اختياري):</span>
+          <label style="display:inline-flex;align-items:center;gap:6px;color:var(--muted)">
+            حجم الفرشاة
+            <input id="aieBrushSize" type="range" min="14" max="90" value="42" style="width:92px;accent-color:var(--accent)">
+          </label>
+          <button type="button" class="ba-btn" id="aieUndoBtn">↶ تراجع</button>
+          <button type="button" class="ba-btn" id="aieClearMaskBtn">مسح التحديد</button>
+        </div>
+        <span class="aie-region-badge" id="aieRegionBadge">التعديل متاح في التصميم كله</span>
+      </div>
+
+      <div class="aie-chips" id="aieQuickChips">
+        <button type="button" class="aie-chip" data-tpl="أضف في المنطقة المحددة بنفس خط ولون وتأثيرات التصميم: ">➕ إضافة اسم / رقم بنفس ستايل التصميم</button>
+        <button type="button" class="aie-chip" data-tpl="عدّل النص في المنطقة المحددة ليصبح: ">✏️ تعديل أو استبدال نص موجود</button>
+        <button type="button" class="aie-chip" data-tpl="غيّر الألوان إلى ... مع الحفاظ التام على نفس التصميم والنصوص والعناصر">🎨 تغيير الألوان مع ثبات التصميم</button>
+        <button type="button" class="aie-chip" data-tpl="احذف العنصر الموجود في المنطقة المحددة وأكمل الخلفية بشكل طبيعي">🗑️ إزالة عنصر محدد</button>
+        <button type="button" class="aie-chip" data-tpl="حسّن الإضاءة والتباين وبروز الخطوط العربية مع الحفاظ على نفس التصميم والعناصر">✨ تحسين الإضاءة والفخامة</button>
+      </div>
+
+      <div class="aie-fidelity" id="aieFidelity">
+        <button type="button" class="aie-fid-btn active" data-mode="strict">
+          <strong>🔒 التزام تام بالتصميم الأصلي (مُوصى به)</strong>
+          <span>ينفّذ تعديلك فقط داخل نفس التصميم بدون تغيير الخلفية أو الصور أو باقي النصوص</span>
+        </button>
+        <button type="button" class="aie-fid-btn" data-mode="balanced">
+          <strong>⚖ تعديل مرن مع إعادة تنسيق خفيفة</strong>
+          <span>يحافظ على نفس هوية التصميم ويعدّل المساحات قليلاً لاستيعاب نصوص إضافية</span>
+        </button>
+      </div>
+
+      <textarea id="aiePrompt" class="aie-textarea" placeholder="اكتب التعديل المطلوب بدقة — مثال: أضف اسم آخر «إدارة/ أشرف أبو سعيد 01069286809» في الشريط السفلي بنفس الخط الذهبي وتنسيق التصميم الأصلي بدون إضافة شريط أسود"></textarea>
+
+      <div class="aie-foot">
+        <span class="aie-hint" id="aieEngineNote">يتم التنفيذ داخل التصميم نفسه عبر المحرك المختار في الأعلى.</span>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button type="button" class="ba-btn" id="aieCancelBtn">إلغاء</button>
+          <button type="button" class="ba-btn primary" id="aieSubmitBtn">تنفيذ التعديل في نفس التصميم ✦</button>
+        </div>
       </div>
     </div>
   </div>
@@ -1866,10 +1976,11 @@ function renderAttachBar() {
     const im = document.createElement('img');
     im.src = editTarget.src;
     const span = document.createElement('span');
-    span.textContent = '✎ تعديل هذا التصميم بالمحادثة';
+    span.textContent = '✎ التعديل على نفس هذا التصميم';
     const rm = document.createElement('button');
     rm.type = 'button';
     rm.textContent = '×';
+    rm.title = 'إلغاء التعديل وبدء تصميم جديد';
     rm.onclick = () => { editTarget = null; renderAttachBar(); };
     chip.append(im, span, rm);
     bar.appendChild(chip);
@@ -1890,20 +2001,286 @@ function renderAttachBar() {
     bar.appendChild(chip);
   });
 
-  // 1-click Free Unlimited Text & Exact-Size Editor for any attached or edited image (0 AI credits!)
-  const freeSrc = editTarget ? editTarget.src : attachedImages[0];
-  if (freeSrc) {
+  const activeSrc = editTarget ? editTarget.src : attachedImages[0];
+  if (activeSrc) {
+    const aiEditStudioBtn = document.createElement('button');
+    aiEditStudioBtn.type = 'button';
+    aiEditStudioBtn.className = 'ba-btn edit-brand';
+    aiEditStudioBtn.style.borderRadius = '999px';
+    aiEditStudioBtn.textContent = '🎯 تحديد مكان التعديل داخل التصميم';
+    aiEditStudioBtn.onclick = () => {
+      openAiEditModal(
+        activeSrc,
+        editTarget?.product || selectedProduct,
+        editTarget?.spec || currentSpec,
+        promptInput.value.trim()
+      );
+    };
+    bar.appendChild(aiEditStudioBtn);
+
     const freeBtn = document.createElement('button');
     freeBtn.type = 'button';
     freeBtn.className = 'free-chip-btn';
-    freeBtn.textContent = '⚡ إضافة نص / ضبط مقاس مجاناً بدون رصيد AI';
+    freeBtn.textContent = '⚡ نص يدوي سريع (بدون AI)';
     freeBtn.onclick = () => {
       const typed = promptInput.value.trim();
-      openLightbox(freeSrc, editTarget?.product || selectedProduct, editTarget?.spec || currentSpec, true, typed);
+      openLightbox(activeSrc, editTarget?.product || selectedProduct, editTarget?.spec || currentSpec, true, typed);
     };
     bar.appendChild(freeBtn);
   }
 }
+
+// =========================================================================
+// Interactive In-Design AI Edit Studio (#aiEditModal) — Brush Mask + Control
+// =========================================================================
+let aiEditState = null;
+let aieDrawing = false;
+
+function getMaskCanvasBounds(maskCanvas) {
+  const ctx = maskCanvas.getContext('2d');
+  const { width: w, height: h } = maskCanvas;
+  if (!w || !h) return null;
+  const data = ctx.getImageData(0, 0, w, h).data;
+  let minX = w, minY = h, maxX = -1, maxY = -1, count = 0;
+  for (let y = 0; y < h; y += 2) {
+    for (let x = 0; x < w; x += 2) {
+      if (data[(y * w + x) * 4 + 3] > 20) {
+        count++;
+        if (x < minX) minX = x;
+        if (y < minY) minY = y;
+        if (x > maxX) maxX = x;
+        if (y > maxY) maxY = y;
+      }
+    }
+  }
+  if (count < 4 || maxX < minX) return null;
+  return {
+    x1: minX / w, y1: minY / h, x2: maxX / w, y2: maxY / h,
+    cx: (minX + maxX) / (2 * w), cy: (minY + maxY) / (2 * h),
+  };
+}
+
+function describeMaskRegion(maskCanvas) {
+  const b = getMaskCanvasBounds(maskCanvas);
+  if (!b) return { marked: false, ar: 'التعديل متاح في التصميم كله', en: '' };
+  const vAr = b.cy < 0.34 ? 'الجزء العلوي' : b.cy > 0.66 ? 'الجزء السفلي' : 'منتصف التصميم';
+  const vEn = b.cy < 0.34 ? 'top area' : b.cy > 0.66 ? 'bottom area' : 'middle area';
+  const spanW = b.x2 - b.x1;
+  let hAr = 'بالعرض الكامل', hEn = 'full width';
+  if (spanW < 0.55) {
+    hAr = b.cx > 0.62 ? 'جهة اليمين' : b.cx < 0.38 ? 'جهة اليسار' : 'الوسط';
+    hEn = b.cx > 0.62 ? 'right side' : b.cx < 0.38 ? 'left side' : 'center';
+  }
+  const pct = (n) => `${Math.round(n * 100)}%`;
+  return {
+    marked: true,
+    ar: `المنطقة المحددة: ${vAr} (${hAr})`,
+    en: `the ${vEn} (${hEn}, roughly x=${pct(b.x1)}-${pct(b.x2)}, y=${pct(b.y1)}-${pct(b.y2)}) of the existing design`,
+  };
+}
+
+function redrawAieMask() {
+  const mc = $('#aieMaskCanvas');
+  if (!mc || !aiEditState) return;
+  const ctx = mc.getContext('2d');
+  ctx.clearRect(0, 0, mc.width, mc.height);
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = 'rgba(219, 39, 119, 0.52)';
+  ctx.fillStyle = 'rgba(219, 39, 119, 0.52)';
+  for (const stroke of aiEditState.strokes) {
+    if (!stroke.length) continue;
+    if (stroke.length === 1) {
+      ctx.beginPath();
+      ctx.arc(stroke[0].x, stroke[0].y, stroke[0].r / 2, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      ctx.lineWidth = stroke[0].r;
+      ctx.beginPath();
+      ctx.moveTo(stroke[0].x, stroke[0].y);
+      for (let i = 1; i < stroke.length; i++) ctx.lineTo(stroke[i].x, stroke[i].y);
+      ctx.stroke();
+    }
+  }
+  const info = describeMaskRegion(mc);
+  const badge = $('#aieRegionBadge');
+  badge.textContent = info.ar;
+  badge.classList.toggle('marked', info.marked);
+}
+
+function buildOpenAiAlphaMaskBlob(maskCanvas, targetW, targetH) {
+  return new Promise((resolve) => {
+    if (!maskCanvas) return resolve(null);
+    const tmp = document.createElement('canvas');
+    tmp.width = targetW;
+    tmp.height = targetH;
+    const tctx = tmp.getContext('2d');
+    tctx.drawImage(maskCanvas, 0, 0, targetW, targetH);
+    const srcData = tctx.getImageData(0, 0, targetW, targetH).data;
+
+    const out = document.createElement('canvas');
+    out.width = targetW;
+    out.height = targetH;
+    const octx = out.getContext('2d');
+    const imgData = octx.createImageData(targetW, targetH);
+    const dst = imgData.data;
+    let editedPixels = 0;
+    for (let i = 0; i < srcData.length; i += 4) {
+      if (srcData[i + 3] > 20) {
+        dst[i] = 0; dst[i + 1] = 0; dst[i + 2] = 0; dst[i + 3] = 0; // transparent = EDIT
+        editedPixels++;
+      } else {
+        dst[i] = 0; dst[i + 1] = 0; dst[i + 2] = 0; dst[i + 3] = 255; // opaque = KEEP
+      }
+    }
+    if (editedPixels < 16) return resolve(null);
+    octx.putImageData(imgData, 0, 0);
+    out.toBlob((blob) => resolve(blob || null), 'image/png');
+  });
+}
+
+function getAieCanvasPoint(e) {
+  const mc = $('#aieMaskCanvas');
+  const rect = mc.getBoundingClientRect();
+  const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+  const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+  return {
+    x: ((clientX - rect.left) / Math.max(1, rect.width)) * mc.width,
+    y: ((clientY - rect.top) / Math.max(1, rect.height)) * mc.height,
+    r: Number($('#aieBrushSize').value) * (mc.width / Math.max(240, rect.width)),
+  };
+}
+
+function openAiEditModal(src, product, spec, initialText = '') {
+  const bc = $('#aieBaseCanvas');
+  const mc = $('#aieMaskCanvas');
+  aiEditState = {
+    src,
+    product: product || selectedProduct,
+    spec: spec ? { ...spec } : { ...currentSpec },
+    preserveMode: 'strict',
+    strokes: [],
+  };
+
+  $$('#aieFidelity .aie-fid-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === 'strict'));
+  $('#aiePrompt').value = initialText || '';
+
+  const selModel = $('#modelSelect').value;
+  if (selModel === 'local:instant') {
+    $('#aieEngineNote').textContent = 'سيتم التبديل تلقائياً إلى الذكاء الاصطناعي لتنفيذ التعديل داخل التصميم نفسه.';
+  } else {
+    $('#aieEngineNote').textContent = `سيُنفّذ التعديل داخل التصميم نفسه عبر: ${MODEL_NAMES[selModel] || selModel}`;
+  }
+
+  const im = new Image();
+  im.crossOrigin = 'anonymous';
+  im.onload = () => {
+    const maxW = 1100;
+    const sc = Math.min(1, maxW / Math.max(im.width, im.height));
+    const w = Math.max(120, Math.round(im.width * sc));
+    const h = Math.max(120, Math.round(im.height * sc));
+    bc.width = w; bc.height = h;
+    mc.width = w; mc.height = h;
+    bc.getContext('2d').drawImage(im, 0, 0, w, h);
+    redrawAieMask();
+  };
+  im.src = src;
+
+  $('#aiEditModal').classList.add('open');
+  setTimeout(() => $('#aiePrompt').focus(), 60);
+}
+
+function closeAiEditModal() {
+  $('#aiEditModal').classList.remove('open');
+  aieDrawing = false;
+}
+
+{
+  const mc = $('#aieMaskCanvas');
+  const startDraw = (e) => {
+    if (!aiEditState) return;
+    e.preventDefault();
+    aieDrawing = true;
+    aiEditState.strokes.push([getAieCanvasPoint(e)]);
+    redrawAieMask();
+  };
+  const moveDraw = (e) => {
+    if (!aieDrawing || !aiEditState || !aiEditState.strokes.length) return;
+    e.preventDefault();
+    aiEditState.strokes[aiEditState.strokes.length - 1].push(getAieCanvasPoint(e));
+    redrawAieMask();
+  };
+  const endDraw = () => { aieDrawing = false; };
+  mc.addEventListener('pointerdown', startDraw);
+  mc.addEventListener('pointermove', moveDraw);
+  window.addEventListener('pointerup', endDraw);
+}
+
+$('#aieUndoBtn').onclick = () => {
+  if (!aiEditState?.strokes?.length) return;
+  aiEditState.strokes.pop();
+  redrawAieMask();
+};
+$('#aieClearMaskBtn').onclick = () => {
+  if (!aiEditState) return;
+  aiEditState.strokes = [];
+  redrawAieMask();
+};
+$$('#aieQuickChips .aie-chip').forEach(btn => {
+  btn.onclick = () => {
+    const ta = $('#aiePrompt');
+    const tpl = btn.dataset.tpl || '';
+    ta.value = ta.value.trim() ? `${ta.value.trim()} — ${tpl}` : tpl;
+    ta.focus();
+  };
+});
+$$('#aieFidelity .aie-fid-btn').forEach(btn => {
+  btn.onclick = () => {
+    if (!aiEditState) return;
+    aiEditState.preserveMode = btn.dataset.mode === 'balanced' ? 'balanced' : 'strict';
+    $$('#aieFidelity .aie-fid-btn').forEach(x => x.classList.toggle('active', x === btn));
+  };
+});
+$('#closeAiEditModal').onclick = closeAiEditModal;
+$('#aieCancelBtn').onclick = closeAiEditModal;
+$('#aiEditModal').onclick = e => { if (e.target === $('#aiEditModal')) closeAiEditModal(); };
+
+$('#aieSubmitBtn').onclick = () => {
+  if (!aiEditState) return;
+  const txt = $('#aiePrompt').value.trim();
+  if (!txt) { toast('اكتب التعديل المطلوب تنفيذه في التصميم أولاً'); $('#aiePrompt').focus(); return; }
+
+  const mc = $('#aieMaskCanvas');
+  const region = describeMaskRegion(mc);
+  const maskCanvasSnapshot = document.createElement('canvas');
+  maskCanvasSnapshot.width = mc.width;
+  maskCanvasSnapshot.height = mc.height;
+  maskCanvasSnapshot.getContext('2d').drawImage(mc, 0, 0);
+
+  const payload = {
+    text: txt,
+    product: aiEditState.product,
+    spec: { ...aiEditState.spec },
+    count: 1,
+    editTarget: { src: aiEditState.src, product: aiEditState.product, spec: { ...aiEditState.spec } },
+    forceEdit: true,
+    attachments: [],
+    editOptions: {
+      preserveMode: aiEditState.preserveMode || 'strict',
+      regionHint: region.en,
+      regionAr: region.marked ? region.ar : '',
+      hasMask: region.marked,
+      maskCanvas: region.marked ? maskCanvasSnapshot : null,
+    },
+  };
+
+  if ($('#modelSelect').value === 'local:instant') {
+    $('#modelSelect').value = getByokConfig().apiKey ? 'byok:custom' : 'cf:klein-4b';
+  }
+
+  closeAiEditModal();
+  handleSend(payload);
+};
 
 // Lightbox + 100% Free Unlimited Arabic Text Stamper
 function getLightboxStamp() {
@@ -2012,6 +2389,7 @@ $('#lbeSaveArchive').onclick = async () => {
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') {
     closeLightbox();
+    closeAiEditModal();
     $('#sizePopover').classList.remove('open');
     $('#archiveModal').classList.remove('open');
     $('#cloudModal').classList.remove('open');
@@ -2145,20 +2523,24 @@ function renderThread() {
             const leftG = document.createElement('div');
             leftG.className = 'ba-group';
 
+            const editBtn = document.createElement('button');
+            editBtn.type = 'button';
+            editBtn.className = 'ba-btn edit-brand';
+            editBtn.textContent = 'تعديل داخل التصميم ✎';
+            editBtn.onclick = () => openAiEditModal(src, msg.product, spec);
+
+            const quickChatEditBtn = document.createElement('button');
+            quickChatEditBtn.type = 'button';
+            quickChatEditBtn.className = 'ba-btn';
+            quickChatEditBtn.textContent = 'تعديل بالمحادثة';
+            quickChatEditBtn.onclick = () => setEditTarget(src, msg.product, spec);
+
             const freeTextBtn = document.createElement('button');
             freeTextBtn.type = 'button';
             freeTextBtn.className = 'ba-btn';
-            freeTextBtn.style.borderColor = '#a7f3d0';
-            freeTextBtn.style.background = 'var(--ok-soft)';
-            freeTextBtn.style.color = 'var(--ok)';
-            freeTextBtn.textContent = '+ نص / رقم (مجاني)';
+            freeTextBtn.textContent = '+ نص يدوي';
+            freeTextBtn.title = 'إضافة نص يدوي سريع بدون ذكاء اصطناعي';
             freeTextBtn.onclick = () => openLightbox(src, msg.product, spec, true);
-
-            const editBtn = document.createElement('button');
-            editBtn.type = 'button';
-            editBtn.className = 'ba-btn';
-            editBtn.textContent = 'تعديل AI ✎';
-            editBtn.onclick = () => setEditTarget(src, msg.product, spec);
 
             const regenBtn = document.createElement('button');
             regenBtn.type = 'button';
@@ -2169,7 +2551,7 @@ function renderThread() {
               if (prevUser) regenerateFromPrompt(prevUser);
             };
 
-            leftG.append(freeTextBtn, editBtn, regenBtn);
+            leftG.append(editBtn, quickChatEditBtn, freeTextBtn, regenBtn);
 
             const rightG = document.createElement('div');
             rightG.className = 'ba-group';
@@ -2231,14 +2613,23 @@ function setLiveLoadText(txt) {
 // =========================================================================
 // Print-Product Art Director + Multi-Model Generation
 // =========================================================================
-function buildFallbackPrintPrompts(userText, product, metrics, count, isEdit) {
+function buildFallbackPrintPrompts(userText, product, metrics, count, isEdit, editOptions = null) {
   const prod = PRODUCTS[product] || PRODUCTS.sign;
   if (isEdit) {
+    const strict = editOptions?.preserveMode !== 'balanced';
+    const regionLine = editOptions?.regionHint
+      ? `TARGET EDIT AREA: Apply the requested edit specifically inside ${editOptions.regionHint}, keeping everything outside that region untouched.`
+      : '';
+    const preserveLine = strict
+      ? 'STRICT IN-DESIGN PRESERVATION: Preserve 95%+ of the attached original design identically (exact same background, lighting, colors, product photos, logo, layout, and all other untouched Arabic text). Integrate the requested change natively inside the existing design style (matching its exact typography, glow, stroke, metallic/gold gradient, and layout harmony — NEVER paste a plain black box or crude bar on top of the artwork!).'
+      : 'BALANCED IN-DESIGN EDIT: Keep the exact brand identity, color palette, visuals, and existing text of the attached design while gently adjusting spacing inside the layout to integrate the requested edit naturally.';
     return Array.from({ length: count }, (_, i) => [
-      `Edit the attached flat 2D print-ready Arabic ${prod.label} (${metrics.shortLabel}) strictly according to this instruction: ${userText}.`,
-      'Keep it strictly a flat full-bleed press-ready graphic file (NO 3D desk/wall mockup perspective), preserving unchanged elements and sharp commercial print clarity.',
-      'Render every Arabic name, title, specialty, offer, address, or phone number with 100% accurate, bold, cleanly connected right-to-left Arabic commercial typography.',
-      i > 0 ? 'Refine visual balance slightly while fulfilling the exact requested edit.' : '',
+      `Seamlessly edit the attached flat 2D print-ready Arabic ${prod.label} (${metrics.shortLabel}) directly inside the existing design according to this exact instruction: "${userText}".`,
+      regionLine,
+      preserveLine,
+      'Keep it strictly a flat full-bleed press-ready graphic file (NO 3D desk/wall mockup perspective).',
+      'Render every Arabic name, title, specialty, offer, address, or phone number VERBATIM with 100% accurate, bold, cleanly connected right-to-left Arabic commercial typography matching the original banner style.',
+      i > 0 ? 'Refine typographic balance slightly while preserving the exact same original design.' : '',
     ].filter(Boolean).join(' '));
   }
 
@@ -2255,7 +2646,7 @@ function buildFallbackPrintPrompts(userText, product, metrics, count, isEdit) {
   ].join(' '));
 }
 
-async function craftPrintArtDirection(userText, product, spec, count, isEdit, inputImages) {
+async function craftPrintArtDirection(userText, product, spec, count, isEdit, inputImages, editOptions = null, skipPuterDirector = false) {
   const metrics = computeExportMetrics(spec);
   const prod = PRODUCTS[product] || PRODUCTS.sign;
   const historySummary = currentChat.messages
@@ -2277,6 +2668,8 @@ async function craftPrintArtDirection(userText, product, spec, count, isEdit, in
           sizeLabel: metrics.shortLabel,
           count,
           isEdit,
+          preserveMode: editOptions?.preserveMode || 'strict',
+          regionHint: editOptions?.regionHint || '',
           historySummary,
           references: inputImages.slice(0, 4),
           enhanceOnly: true,
@@ -2292,15 +2685,13 @@ async function craftPrintArtDirection(userText, product, spec, count, isEdit, in
     } catch {}
   }
 
-  if (typeof puter !== 'undefined' && puter.ai && typeof puter.ai.chat === 'function') {
+  if (!skipPuterDirector && !isEdit && typeof puter !== 'undefined' && puter.ai && typeof puter.ai.chat === 'function') {
     try {
       const directorPrompt = [
         'You are an award-winning Arab commercial print graphic designer for a professional print shop in Egypt (مطبعة طارق أبوهمام).',
         `PRINT PRODUCT: ${prod.label} | EXACT TARGET DIMENSIONS: ${metrics.shortLabel} (aspect ${metrics.genRatioStr}).`,
         `SPECIFICATION: ${prod.guide}`,
-        isEdit
-          ? `EDIT REQUEST on the attached flat print file: ${userText}`
-          : `NEW PRINT DESIGN REQUEST: ${userText}`,
+        `NEW PRINT DESIGN REQUEST: ${userText}`,
         historySummary ? `Recent context:\n${historySummary}` : '',
         'CRITICAL RULES:',
         '- Output MUST be a FLAT 2D FULL-BLEED PRESS-READY FILE filling 100% of the canvas edge-to-edge — NEVER render a 3D mockup, angled card on a table, hand holding paper, or building facade!',
@@ -2327,7 +2718,7 @@ async function craftPrintArtDirection(userText, product, spec, count, isEdit, in
   }
 
   return {
-    prompts: buildFallbackPrintPrompts(userText, product, metrics, count, isEdit),
+    prompts: buildFallbackPrintPrompts(userText, product, metrics, count, isEdit, editOptions),
     reply: '',
   };
 }
@@ -2377,7 +2768,7 @@ async function shrinkRefForCloudflare(dataUrl) {
   });
 }
 
-async function generateViaCloudflareServer(userText, product, spec, count, isEdit, inputImages, cfModelKey) {
+async function generateViaCloudflareServer(userText, product, spec, count, isEdit, inputImages, cfModelKey, editOptions = null) {
   const m = computeExportMetrics(spec);
   const shrunkRefs = [];
   for (const r of (inputImages || []).slice(0, 4)) {
@@ -2400,6 +2791,8 @@ async function generateViaCloudflareServer(userText, product, spec, count, isEdi
       sizeLabel: m.shortLabel,
       count,
       isEdit,
+      preserveMode: editOptions?.preserveMode || 'strict',
+      regionHint: editOptions?.regionHint || '',
       historySummary,
       references: shrunkRefs,
       model: cfModelKey || 'klein-4b',
@@ -2418,29 +2811,152 @@ async function generateViaCloudflareServer(userText, product, spec, count, isEdi
   return { images: data.images, usedModel: data.model || `cf:${cfModelKey}`, reply: data.reply || '' };
 }
 
-async function generateViaByok(prompts, spec) {
+function isGeminiByokConfig(cfg) {
+  return /generativelanguage\.googleapis\.com/i.test(cfg.baseUrl || '') ||
+    /^AIza/i.test(cfg.apiKey || '') ||
+    /^gemini-/i.test(cfg.model || '');
+}
+
+async function prepareImagePngForEdit(src, maxDim = 1536) {
+  return new Promise((resolve, reject) => {
+    const im = new Image();
+    im.crossOrigin = 'anonymous';
+    im.onload = () => {
+      const sc = Math.min(1, maxDim / Math.max(im.width, im.height));
+      const w = Math.max(64, Math.round(im.width * sc));
+      const h = Math.max(64, Math.round(im.height * sc));
+      const c = document.createElement('canvas');
+      c.width = w;
+      c.height = h;
+      c.getContext('2d').drawImage(im, 0, 0, w, h);
+      const dataUrl = c.toDataURL('image/png');
+      c.toBlob((blob) => {
+        if (!blob) return reject(new Error('تعذر تجهيز الصورة للتعديل'));
+        resolve({ blob, width: w, height: h, base64: dataUrl.split(',')[1] });
+      }, 'image/png');
+    };
+    im.onerror = () => reject(new Error('تعذر قراءة صورة التصميم للتعديل'));
+    im.src = src;
+  });
+}
+
+async function generateViaGeminiByok(cfg, prompts, inputImages, editOptions) {
+  const model = /^gemini-/i.test(cfg.model || '') ? cfg.model : 'gemini-2.5-flash-image-preview';
+  const base = /generativelanguage\.googleapis\.com/i.test(cfg.baseUrl || '')
+    ? cfg.baseUrl.replace(/\/+$/, '')
+    : 'https://generativelanguage.googleapis.com/v1beta';
+  const endpoint = `${base}/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(cfg.apiKey)}`;
+
+  const preparedRefs = [];
+  for (const src of (inputImages || []).slice(0, 3)) {
+    preparedRefs.push(await prepareImagePngForEdit(src, 1536));
+  }
+
+  const jobs = prompts.map(async (p) => {
+    const parts = [{ text: p.slice(0, 3800) }];
+    for (const ref of preparedRefs) {
+      parts.push({ inline_data: { mime_type: 'image/png', data: ref.base64 } });
+    }
+    const r = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ parts }],
+        generationConfig: { responseModalities: ['IMAGE', 'TEXT'] },
+      }),
+    });
+    const j = await r.json().catch(() => null);
+    if (!r.ok) {
+      throw new Error(j?.error?.message || `خطأ من Gemini API (${r.status})`);
+    }
+    const respParts = j?.candidates?.[0]?.content?.parts || [];
+    const imgPart = respParts.find((pt) => pt.inlineData?.data || pt.inline_data?.data);
+    const b64 = imgPart?.inlineData?.data || imgPart?.inline_data?.data;
+    const mime = imgPart?.inlineData?.mimeType || imgPart?.inline_data?.mime_type || 'image/png';
+    if (!b64) throw new Error('لم يُرجع موديل Gemini صورة معدّلة — تأكد من اختيار موديل يدعم الصور مثل gemini-2.5-flash-image-preview.');
+    return `data:${mime};base64,${b64}`;
+  });
+
+  const settled = await Promise.allSettled(jobs);
+  const images = settled.filter(s => s.status === 'fulfilled').map(s => s.value);
+  if (!images.length) {
+    throw settled.find(s => s.status === 'rejected')?.reason || new Error('تعذر التوليد عبر Gemini API');
+  }
+  return { images, usedModel: 'byok:custom' };
+}
+
+async function generateViaByok(prompts, spec, inputImages = [], isEdit = false, editOptions = null) {
   const cfg = getByokConfig();
   if (!cfg.apiKey) {
     throw new Error('لم تُضف مفتاح API خاص بعد — اضغط زر «⚙ المحرك والرصيد» في الأعلى لإدخال مفتاحك أو اختر خادم Cloudflare المجاني.');
   }
+
+  // Native Google Gemini image generation / in-design editing
+  if (isGeminiByokConfig(cfg)) {
+    return await generateViaGeminiByok(cfg, prompts, inputImages, editOptions);
+  }
+
   const m = computeExportMetrics(spec);
   const sizeStr = m.pxW > m.pxH * 1.2 ? '1536x1024' : m.pxH > m.pxW * 1.2 ? '1024x1536' : '1024x1024';
+  const hasInputImage = Array.isArray(inputImages) && inputImages.length > 0;
+
+  let preparedMain = null;
+  let maskBlob = null;
+  if (hasInputImage) {
+    preparedMain = await prepareImagePngForEdit(inputImages[0], 1536);
+    if (editOptions?.maskCanvas) {
+      maskBlob = await buildOpenAiAlphaMaskBlob(editOptions.maskCanvas, preparedMain.width, preparedMain.height);
+    }
+  }
 
   const jobs = prompts.map(async (p) => {
-    const r = await fetch(`${cfg.baseUrl}/images/generations`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${cfg.apiKey}`,
-      },
-      body: JSON.stringify({
-        model: cfg.model || 'gpt-image-1',
-        prompt: p.slice(0, 3800),
-        n: 1,
-        size: sizeStr,
-      }),
-    });
-    const j = await r.json().catch(() => null);
+    let r, j;
+    if (hasInputImage && preparedMain) {
+      // True OpenAI-compatible In-Design Image Editing (POST /images/edits)
+      const sendEditReq = async (includeFidelity) => {
+        const fd = new FormData();
+        fd.append('model', cfg.model || 'gpt-image-1');
+        fd.append('prompt', p.slice(0, 3800));
+        fd.append('n', '1');
+        fd.append('size', sizeStr);
+        if (includeFidelity) {
+          fd.append('input_fidelity', editOptions?.preserveMode === 'balanced' ? 'low' : 'high');
+        }
+        fd.append('image', preparedMain.blob, 'design.png');
+        if (maskBlob) {
+          fd.append('mask', maskBlob, 'mask.png');
+        }
+        return await fetch(`${cfg.baseUrl}/images/edits`, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${cfg.apiKey}` },
+          body: fd,
+        });
+      };
+
+      const supportsFidelity = /gpt-image/i.test(cfg.model || 'gpt-image-1');
+      r = await sendEditReq(supportsFidelity);
+      j = await r.json().catch(() => null);
+      if (!r.ok && supportsFidelity && r.status === 400 && /input_fidelity|unknown/i.test(String(j?.error?.message || ''))) {
+        r = await sendEditReq(false);
+        j = await r.json().catch(() => null);
+      }
+    } else {
+      r = await fetch(`${cfg.baseUrl}/images/generations`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${cfg.apiKey}`,
+        },
+        body: JSON.stringify({
+          model: cfg.model || 'gpt-image-1',
+          prompt: p.slice(0, 3800),
+          n: 1,
+          size: sizeStr,
+        }),
+      });
+      j = await r.json().catch(() => null);
+    }
+
     if (!r.ok) {
       throw new Error(j?.error?.message || `خطأ من الخادم الخاص (${r.status})`);
     }
@@ -2782,63 +3298,73 @@ async function generateInstantPrintLayouts(userText, product, spec, count, input
   };
 }
 
-async function generateDesignsWithFailover(userText, product, spec, count, isEdit, selectedKey, inputImages) {
-  // 0) Smart Zero-Credit Shortcut: if user explicitly picked Instant Engine OR attached an image and asked to add text/phone
-  if (selectedKey === 'local:instant' || (inputImages.length > 0 && isSimpleAddTextCommand(userText))) {
-    setLiveLoadText(inputImages.length > 0 ? 'جاري إضافة النص العربي على الصورة بالمقاس المضبوط مجاناً…' : 'جاري تجهيز التصميم عبر محرك المطبعة الفوري المجاني…');
+const EDIT_ATTACHED_RE = /(?:أضف|اضف|ضيف|عدّل|عدل|غيّر|غير|بدّل|بدل|شيل|احذف|امسح|كبر|كبّر|صغر|صغّر|لون|لوّن|حرّك|حرك|انقل|استبدل|اكتب|حط|ضع|نفس\s+التصميم|داخل\s+التصميم|على\s+الصورة|في\s+التصميم)/i;
+
+async function generateDesignsWithFailover(userText, product, spec, count, isEdit, selectedKey, inputImages, editOptions = null) {
+  // 0) Local Instant Print Engine ONLY runs when the user explicitly selects it — NEVER hijacks AI edits!
+  if (selectedKey === 'local:instant') {
+    setLiveLoadText('جاري تجهيز التصميم عبر محرك المطبعة الفوري المجاني…');
     return await generateInstantPrintLayouts(userText, product, spec, count, inputImages);
   }
 
-  // 1) Direct Cloudflare Workers AI (Free ~95-170/day, zero Puter Low Balance popup!)
-  if (selectedKey.startsWith('cf:')) {
-    const cfKey = selectedKey.slice(3);
-    setLiveLoadText('جاري التوليد مجاناً عبر خادم Cloudflare Workers AI…');
-    try {
-      return await generateViaCloudflareServer(userText, product, spec, count, isEdit, inputImages, cfKey);
-    } catch (cfErr) {
-      // If user configured a BYOK key, automatically continue on BYOK!
-      if (getByokConfig().apiKey) {
-        setLiveLoadText('تحويل تلقائي إلى مفتاح الـ API الخاص…');
-        const { prompts, reply } = await craftPrintArtDirection(userText, product, spec, count, isEdit, inputImages);
-        const byokRes = await generateViaByok(prompts, spec);
-        return { ...byokRes, reply };
-      }
-      // Zero dead-end: seamlessly complete with Instant Free Print Engine when Cloudflare's daily free quota is exhausted!
-      setLiveLoadText('رصيد Cloudflare اليومي ممتلئ حتى 2:00 ص — جاري الإكمال فوراً عبر محرك المطبعة المجاني…');
-      toast('رصيد Cloudflare اليومي ممتلئ حتى 2:00 ص — تم الإكمال بالمحرك المجاني الفوري');
-      const instant = await generateInstantPrintLayouts(userText, product, spec, count, inputImages);
-      return {
-        ...instant,
-        reply: `${instant.reply} (ملاحظة: رصيد Cloudflare AI المجاني يتجدد تلقائياً الساعة 2:00 ص بتوقيت مصر، أو يمكنك إضافة مفتاح API من «⚙ المحرك والرصيد»).`,
-      };
-    }
-  }
-
-  // 2) Direct BYOK Custom API (Unlimited commercial volume)
+  // 1) Direct BYOK Custom API (Unlimited commercial volume + True In-Design /images/edits & Gemini editing!)
   if (selectedKey === 'byok:custom') {
-    const { prompts, reply } = await craftPrintArtDirection(userText, product, spec, count, isEdit, inputImages);
-    setLiveLoadText('جاري التوليد عبر مفتاح الـ API الخاص بك…');
-    const res = await generateViaByok(prompts, spec);
+    const { prompts, reply } = await craftPrintArtDirection(
+      userText, product, spec, count, isEdit, inputImages, editOptions, true
+    );
+    setLiveLoadText(
+      isEdit && inputImages.length
+        ? 'جاري تنفيذ التعديل داخل التصميم نفسه عبر مفتاح الـ API الخاص بك…'
+        : 'جاري التوليد عبر مفتاح الـ API الخاص بك…'
+    );
+    const res = await generateViaByok(prompts, spec, inputImages, isEdit, editOptions);
     return { ...res, reply };
   }
 
-  // 3) Puter AI (Budget mode) -> IMMEDIATELY falls back to FREE Cloudflare -> Instant Free Engine on Low Balance
+  // 2) Direct Cloudflare Workers AI (Free ~95-170/day, supports FLUX.2 image-to-image in-design editing)
+  if (selectedKey.startsWith('cf:')) {
+    const cfKey = selectedKey.slice(3);
+    setLiveLoadText(isEdit ? 'جاري تعديل التصميم نفسه عبر خادم Cloudflare AI…' : 'جاري التوليد مجاناً عبر خادم Cloudflare Workers AI…');
+    try {
+      return await generateViaCloudflareServer(userText, product, spec, count, isEdit, inputImages, cfKey, editOptions);
+    } catch (cfErr) {
+      // If user configured a BYOK key, automatically continue on BYOK!
+      if (getByokConfig().apiKey) {
+        setLiveLoadText('تحويل تلقائي إلى مفتاح الـ API الخاص لتنفيذ التصميم…');
+        const { prompts, reply } = await craftPrintArtDirection(
+          userText, product, spec, count, isEdit, inputImages, editOptions, true
+        );
+        const byokRes = await generateViaByok(prompts, spec, inputImages, isEdit, editOptions);
+        return { ...byokRes, reply };
+      }
+      // Never secretly slap a black bar on an edit request! Give a clear, honest actionable message.
+      throw new Error(
+        `${cfErr.message || 'تعذر الاتصال بخادم Cloudflare AI.'} يمكنك إدخال مفتاح API خاص من «⚙ المحرك والرصيد» للتعديل داخل التصميم بلا حد يومي، أو اختيار «محرك المطبعة الفوري» من القائمة العلوية.`
+      );
+    }
+  }
+
+  // 3) Puter AI (Budget mode) -> falls back to BYOK or Cloudflare on Low Balance
   const puterModel = selectedKey.replace(/^puter:/, '');
-  const { prompts, reply } = await craftPrintArtDirection(userText, product, spec, count, isEdit, inputImages);
-  setLiveLoadText('جاري التوليد عبر Puter AI (الوضع الاقتصادي)…');
+  const { prompts, reply } = await craftPrintArtDirection(
+    userText, product, spec, count, isEdit, inputImages, editOptions, false
+  );
+  setLiveLoadText(isEdit ? 'جاري تعديل التصميم نفسه عبر Puter AI…' : 'جاري التوليد عبر Puter AI (الوضع الاقتصادي)…');
   try {
     const res = await generateViaPuterBudget(prompts, spec, puterModel, inputImages);
     return { ...res, reply };
   } catch (pErr) {
     const msg = String(pErr?.message || '');
     if (pErr.lowBalance || /balance|credit|funding|402|upgrade|insufficient/i.test(msg)) {
-      setLiveLoadText('نفد رصيد Puter — جاري التحويل تلقائياً إلى البديل المجاني لإكمال التصميم…');
-      $('#modelSelect').value = 'cf:klein-4b';
-      try {
-        return await generateViaCloudflareServer(userText, product, spec, count, isEdit, inputImages, 'klein-4b');
-      } catch {
-        return await generateInstantPrintLayouts(userText, product, spec, count, inputImages);
+      if (getByokConfig().apiKey) {
+        setLiveLoadText('نفد رصيد Puter — تحويل تلقائي إلى مفتاح الـ API الخاص…');
+        $('#modelSelect').value = 'byok:custom';
+        const byokRes = await generateViaByok(prompts, spec, inputImages, isEdit, editOptions);
+        return { ...byokRes, reply };
       }
+      setLiveLoadText('نفد رصيد Puter — جاري التحويل تلقائياً إلى خادم Cloudflare المجاني…');
+      $('#modelSelect').value = 'cf:klein-4b';
+      return await generateViaCloudflareServer(userText, product, spec, count, isEdit, inputImages, 'klein-4b', editOptions);
     }
     throw pErr;
   }
@@ -2855,6 +3381,7 @@ async function handleSend(customOverride = null) {
   const product = customOverride?.product || selectedProduct;
   const spec = customOverride?.spec ? { ...customOverride.spec } : { ...currentSpec };
   const count = customOverride?.count || selectedCount;
+  const editOptions = customOverride?.editOptions || null;
 
   let baseEdit = customOverride ? (customOverride.editTarget || null) : editTarget;
   if (!baseEdit && !attachedImages.length && EDIT_INTENT_RE.test(text)) {
@@ -2862,9 +3389,9 @@ async function handleSend(customOverride = null) {
     if (latest) baseEdit = latest;
   }
 
-  const isEdit = Boolean(baseEdit);
   const refs = customOverride ? (customOverride.attachments || []) : [...attachedImages];
-  const inputImages = isEdit ? [baseEdit.src, ...refs] : refs;
+  const isEdit = Boolean(baseEdit) || Boolean(customOverride?.forceEdit) || (refs.length > 0 && EDIT_ATTACHED_RE.test(text));
+  const inputImages = baseEdit ? [baseEdit.src, ...refs] : refs;
 
   if (!customOverride) {
     promptInput.value = '';
@@ -2881,12 +3408,13 @@ async function handleSend(customOverride = null) {
   currentChat.spec = spec;
   currentChat.updatedAt = Date.now();
 
-  currentChat.messages.push({ role: 'user', text, product, spec, isEdit, attachments: refs });
+  const displayUserText = editOptions?.regionAr ? `${text}\n(${editOptions.regionAr})` : text;
+  currentChat.messages.push({ role: 'user', text: displayUserText, product, spec, isEdit, attachments: refs });
 
   const aiPlaceholder = {
     role: 'ai',
     loading: true,
-    loadingText: isEdit ? 'جاري تعديل التصميم حسب طلبك…' : `جاري تصميم ${PRODUCTS[product]?.label || 'المطبوع'} بالمقاس المضبوط…`,
+    loadingText: isEdit ? 'جاري تنفيذ التعديل داخل التصميم نفسه…' : `جاري تصميم ${PRODUCTS[product]?.label || 'المطبوع'} بالمقاس المضبوط…`,
     product,
     spec,
     model: modelId,
@@ -2900,12 +3428,12 @@ async function handleSend(customOverride = null) {
 
   try {
     const { images, usedModel, reply } = await generateDesignsWithFailover(
-      text, product, spec, count, isEdit, modelId, inputImages
+      text, product, spec, count, isEdit, modelId, inputImages, editOptions
     );
     const m = computeExportMetrics(spec);
 
     const defaultReply = isEdit
-      ? `تم تعديل التصميم (${MODEL_NAMES[usedModel] || usedModel}) وحفظه في أرشيف المشروعات — جاهز للتحميل بالمقاس المضبوط ${m.shortLabel}.`
+      ? `تم تنفيذ التعديل داخل التصميم نفسه (${MODEL_NAMES[usedModel] || usedModel}) — اضغط «تعديل داخل التصميم ✎» لأي تعديل إضافي، أو نزّل PNG بالمقاس المضبوط ${m.shortLabel}.`
       : `تفضل تصميم ${PRODUCTS[product]?.label || 'المطبوع'} بالمقاس المضبوط (${m.shortLabel} • ${m.effectiveDpi} DPI) — تم حفظ المشروع تلقائياً في قاعدة البيانات وجاهز للتنزيل المباشر.`;
 
     currentChat.messages[aiIndex] = {
