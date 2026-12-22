@@ -562,6 +562,37 @@ body{overflow:hidden}
 .ba-btn.edit-brand{border-color:var(--accent-border);background:var(--accent-soft);color:var(--accent)}
 .ba-btn.edit-brand:hover{background:var(--accent);color:#fff;border-color:var(--accent)}
 
+/* Agency Commercial Style Strip */
+.style-bar{
+  display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:7px;padding-top:6px;
+  border-top:1px dashed var(--line);
+}
+.style-bar-lbl{font-size:11px;font-weight:700;color:var(--muted);margin-left:2px}
+.style-pill{
+  border:1px solid var(--line);background:#fff;color:var(--ink-2);border-radius:999px;
+  padding:4px 10px;font:600 11.5px/1.25 var(--font);cursor:pointer;transition:.14s;
+}
+.style-pill:hover{border-color:var(--accent-border);color:var(--accent)}
+.style-pill.active{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+
+/* 1-Click BYOK Presets & Test Status */
+.byok-presets{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:13px}
+.byok-preset-btn{
+  border:1.5px solid var(--line);background:#fff;border-radius:11px;padding:9px 11px;text-align:right;
+  cursor:pointer;font-family:var(--font);transition:.14s;
+}
+.byok-preset-btn strong{display:block;font-size:12.5px;color:var(--ink)}
+.byok-preset-btn span{display:block;font-size:11px;color:var(--muted);margin-top:2px}
+.byok-preset-btn:hover{border-color:var(--accent-border);background:var(--bg-soft)}
+.byok-preset-btn.active{border-color:var(--accent);background:var(--accent-soft)}
+.byok-preset-btn.active strong{color:var(--accent)}
+.byok-test-res{
+  margin-top:10px;padding:9px 12px;border-radius:10px;font-size:12px;font-weight:600;display:none;
+}
+.byok-test-res.ok{display:block;background:var(--ok-soft);border:1px solid #a7f3d0;color:#065f46}
+.byok-test-res.err{display:block;background:#fef2f2;border:1px solid #fecaca;color:#991b1b}
+.byok-test-res.info{display:block;background:var(--bg-soft);border:1px solid var(--line);color:var(--ink-2)}
+
 @media(max-width:860px){
   .sidebar{position:fixed;top:0;right:0;bottom:0;max-width:86vw;margin-right:0 !important;transform:translateX(100%);box-shadow:-12px 0 32px rgba(0,0,0,.15)}
   .sidebar.mobile-open{transform:translateX(0)}
@@ -783,6 +814,15 @@ body{overflow:hidden}
             </div>
           </div>
         </div>
+
+        <div class="style-bar" id="styleBar" aria-label="ستايل التصميم الإعلاني">
+          <span class="style-bar-lbl">ستايل التصميم:</span>
+          <button type="button" class="style-pill active" data-style="agency-3d">🔥 إعلاني تجاري 3D فخم</button>
+          <button type="button" class="style-pill" data-style="luxury-gold">💎 كلاسيكي ذهبي</button>
+          <button type="button" class="style-pill" data-style="medical-clean">🏥 طبي نظيف</button>
+          <button type="button" class="style-pill" data-style="promo-bold">⚡ عروض وخصومات</button>
+          <button type="button" class="style-pill" data-style="minimal-modern">🎨 عصري بسيط</button>
+        </div>
       </div>
     </div>
   </main>
@@ -847,27 +887,50 @@ service cloud.firestore {
       <button type="button" class="icon-btn" id="closeEngineModal" aria-label="إغلاق">×</button>
     </div>
     <div class="modal-body" style="font-size:13px;line-height:1.7;color:var(--ink-2)">
-      <div style="padding:10px 12px;border-radius:11px;background:var(--ok-soft);border:1px solid #a7f3d0;color:#065f46;margin-bottom:13px;font-size:12px">
-        <b>طرق العمل بدون توقف وبأعلى توفير:</b><br>
-        1) <b>خادم Cloudflare المجاني</b> (الافتراضي الآن): يعطيك ~95–170 صورة يومياً مجاناً بدون نافذة ترقية Puter.<br>
-        2) <b>محرر النص والمقاس الفوري (مجاني للأبد ∞)</b>: لإضافة أسماء وأرقام تليفونات مثل «إدارة / ...» على أي تصميم جاهز أو صورة مرفوعة بدون استهلاك أي رصيد AI!<br>
-        3) <b>للتصميم التجاري المفتوح بلا حد يومي</b>: يمكنك تفعيل <b>Cloudflare Workers Paid</b> ($5/شهر فقط) على حسابك الحالي، أو إدخال مفتاح API خاص أدناه (مثل OpenAI أو HiAPI بـ $0.007 للصورة).
+      <div style="padding:10px 12px;border-radius:11px;background:var(--ok-soft);border:1px solid #a7f3d0;color:#065f46;margin-bottom:12px;font-size:12px">
+        <b>للتصميم بلا توقف بمستوى ChatGPT وشركات الدعاية (حوالي ~1.5 جنيه للتصميم):</b><br>
+        اختر أحد المحركات الجاهزة أدناه بضغطة واحدة، ثم الصق مفتاح الـ API الخاص بك من
+        <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="color:#065f46;font-weight:700;text-decoration:underline">Google AI Studio</a>
+        أو
+        <a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener" style="color:#065f46;font-weight:700;text-decoration:underline">OpenAI Platform</a>
+        واضغط «اختبار المفتاح» ثم «حفظ».
+      </div>
+
+      <div class="byok-presets" id="byokPresets">
+        <button type="button" class="byok-preset-btn" data-url="https://generativelanguage.googleapis.com/v1beta" data-model="gemini-2.5-flash-image">
+          <strong>✨ Google Gemini Image</strong>
+          <span>الأسرع للتفعيل • خط عربي ممتاز • ~$0.03/صورة</span>
+        </button>
+        <button type="button" class="byok-preset-btn" data-url="https://generativelanguage.googleapis.com/v1beta" data-model="gemini-nano-banana-3">
+          <strong>🚀 Gemini Nano Banana 3</strong>
+          <span>أحدث موديل جوجل • أعلى دقة وتفاصيل إعلانية</span>
+        </button>
+        <button type="button" class="byok-preset-btn" data-url="https://api.openai.com/v1" data-model="gpt-image-2.6-sunburst">
+          <strong>🎨 OpenAI GPT-Image 2.6</strong>
+          <span>نفس محرك ChatGPT • أدق تعديل داخل التصميم</span>
+        </button>
+        <button type="button" class="byok-preset-btn" data-url="https://api.openai.com/v1" data-model="gpt-image-2.5-flare">
+          <strong>⚡ OpenAI GPT-Image 2.5 Flare</strong>
+          <span>سريع جداً وموفر للشغل اليومي (من $0.005)</span>
+        </button>
       </div>
 
       <div class="cfg-field">
-        <label for="byokBaseUrl">رابط الخادم (OpenAI-Compatible أو Gemini Base URL)</label>
+        <label for="byokBaseUrl">رابط الخادم (يُملأ تلقائياً عند اختيار المحرك أعلاه)</label>
         <input id="byokBaseUrl" type="url" dir="ltr" placeholder="https://api.openai.com/v1" value="https://api.openai.com/v1">
       </div>
       <div class="cfg-field">
         <label for="byokApiKey">مفتاح الـ API الخاص (يُحفظ على جهازك فقط في المتصفح)</label>
-        <input id="byokApiKey" type="password" dir="ltr" placeholder="sk-... أو AIza...">
+        <input id="byokApiKey" type="password" dir="ltr" placeholder="AIza... (جوجل) أو sk-... (OpenAI)">
       </div>
       <div class="cfg-field">
         <label for="byokModel">اسم الموديل (يدعم التعديل داخل التصميم نفسه)</label>
-        <input id="byokModel" type="text" dir="ltr" placeholder="gpt-image-1 أو gemini-2.5-flash-image-preview" value="gpt-image-1">
+        <input id="byokModel" type="text" dir="ltr" placeholder="gpt-image-2.6-sunburst أو gemini-2.5-flash-image" value="gpt-image-2.6-sunburst">
       </div>
+      <div id="byokTestResult" class="byok-test-res" role="status" aria-live="polite"></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
         <button type="button" class="ba-btn primary" id="saveByokBtn">حفظ الإعدادات والتفعيل</button>
+        <button type="button" class="ba-btn edit-brand" id="testByokBtn">✓ اختبار المفتاح الآن</button>
         <button type="button" class="ba-btn" id="clearByokBtn">مسح المفتاح</button>
       </div>
     </div>
@@ -1074,19 +1137,34 @@ const MODEL_NAMES = {
   'byok:custom': 'مفتاح API خاص',
 };
 
+const STYLE_DIRECTIONS = {
+  'agency-3d': 'Flagship Egyptian & Gulf advertising agency commercial style: sculpted glossy 3D beveled metallic/gold Arabic headline typography with crisp outer glow and dark drop shadow, dramatic cinematic rim lighting, subtle neon/energy circuit or bokeh trails, photorealistic commercial product photography blended cleanly into a rich deep gradient backdrop, high-contrast pill badges for services and phone numbers.',
+  'luxury-gold': 'Ultra-luxury VIP executive print style: deep matte obsidian, royal emerald, or rich burgundy velvet background, embossed brushed 24k gold foil Arabic calligraphy/typography, fine geometric gold hairline frame accents, refined studio spotlighting, timeless prestige branding.',
+  'medical-clean': 'Clean authoritative medical & clinical print style: crisp bright white, serene turquoise, and deep navy accents, modern hygienic visual hierarchy, refined medical emblem and subtle light watermark, high-readability Arabic typography built for patient trust.',
+  'promo-bold': 'High-converting retail offer & discount campaign style: punchy energetic red, amber gold, and royal blue contrast, dynamic starburst or ribbon discount badges, bold ultra-legible Arabic headline and price callouts, irresistible commercial retail impact.',
+  'minimal-modern': 'Sleek modern corporate flat-vector style: clean architectural grids, refined dual-tone gradients, contemporary bold sans-serif Arabic typography, balanced negative space, crisp agency precision.',
+};
+
 const BYOK_STORAGE_KEY = 'tarek_print_byok_v1';
+const DEFAULT_BYOK_MODEL = 'gpt-image-2.6-sunburst';
 function getByokConfig() {
   try {
     const raw = localStorage.getItem(BYOK_STORAGE_KEY);
-    if (!raw) return { baseUrl: 'https://api.openai.com/v1', apiKey: '', model: 'gpt-image-1' };
+    if (!raw) return { baseUrl: 'https://api.openai.com/v1', apiKey: '', model: DEFAULT_BYOK_MODEL };
     const parsed = JSON.parse(raw);
+    const baseUrl = (parsed.baseUrl || 'https://api.openai.com/v1').replace(/\/+$/, '');
+    let model = String(parsed.model || DEFAULT_BYOK_MODEL).trim();
+    // Auto-migrate retired OpenAI gpt-image-1 / 1.5 when pointing to official api.openai.com
+    if (/api\.openai\.com/i.test(baseUrl) && /^gpt-image-1(?:\.5|-mini)?$/i.test(model)) {
+      model = DEFAULT_BYOK_MODEL;
+    }
     return {
-      baseUrl: (parsed.baseUrl || 'https://api.openai.com/v1').replace(/\/+$/, ''),
+      baseUrl,
       apiKey: String(parsed.apiKey || '').trim(),
-      model: String(parsed.model || 'gpt-image-1').trim(),
+      model,
     };
   } catch {
-    return { baseUrl: 'https://api.openai.com/v1', apiKey: '', model: 'gpt-image-1' };
+    return { baseUrl: 'https://api.openai.com/v1', apiKey: '', model: DEFAULT_BYOK_MODEL };
   }
 }
 
@@ -1097,6 +1175,7 @@ const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 
 let selectedProduct = 'sign';
+let selectedStyle = 'agency-3d';
 let currentSpec = { ...PRODUCTS.sign.defaultSize };
 let selectedCount = 1;
 let attachedImages = [];
@@ -1549,15 +1628,24 @@ function updateSizeUI() {
   });
 }
 
+function selectStyle(styleKey) {
+  if (!STYLE_DIRECTIONS[styleKey]) return;
+  selectedStyle = styleKey;
+  $$('#styleBar .style-pill').forEach(b => b.classList.toggle('active', b.dataset.style === styleKey));
+}
+
 function selectProduct(prodKey, customSize = null) {
   if (!PRODUCTS[prodKey]) return;
   selectedProduct = prodKey;
   $$('.prod-pill').forEach(p => p.classList.toggle('active', p.dataset.product === prodKey));
   currentSpec = customSize ? { bleed: false, ...customSize } : { ...PRODUCTS[prodKey].defaultSize };
+  if (prodKey === 'rx') selectStyle('medical-clean');
+  else if (selectedStyle === 'medical-clean') selectStyle('agency-3d');
   updateSizeUI();
 }
 
 $$('.prod-pill').forEach(p => { p.onclick = () => selectProduct(p.dataset.product); });
+$$('#styleBar .style-pill').forEach(b => { b.onclick = () => selectStyle(b.dataset.style); });
 $('#sizeTrigger').onclick = e => { e.stopPropagation(); $('#sizePopover').classList.toggle('open'); };
 $('#closeSizePop').onclick = () => $('#sizePopover').classList.remove('open');
 document.addEventListener('click', e => {
@@ -1936,26 +2024,110 @@ function setEditTarget(src, product, spec) {
   toast('اكتب التعديل المطلوب على هذا التصميم واضغط إرسال');
 }
 
-// Engine & BYOK Settings Modal
+// Engine & BYOK Settings Modal (1-Click Presets + Zero-Cost Key Tester)
+function setByokTestStatus(kind, text) {
+  const el = $('#byokTestResult');
+  if (!el) return;
+  el.className = 'byok-test-res' + (kind ? ` ${kind}` : '');
+  el.textContent = text || '';
+}
+
+function highlightActiveByokPreset() {
+  const url = ($('#byokBaseUrl').value || '').trim().replace(/\/+$/, '');
+  const model = ($('#byokModel').value || '').trim();
+  $$('#byokPresets .byok-preset-btn').forEach(btn => {
+    const match = btn.dataset.url === url && btn.dataset.model === model;
+    btn.classList.toggle('active', match);
+  });
+}
+
 function syncByokModalInputs() {
   const cfg = getByokConfig();
   $('#byokBaseUrl').value = cfg.baseUrl;
   $('#byokApiKey').value = cfg.apiKey;
   $('#byokModel').value = cfg.model;
+  setByokTestStatus('', '');
+  highlightActiveByokPreset();
 }
+
+$$('#byokPresets .byok-preset-btn').forEach(btn => {
+  btn.onclick = () => {
+    $('#byokBaseUrl').value = btn.dataset.url;
+    $('#byokModel').value = btn.dataset.model;
+    highlightActiveByokPreset();
+    setByokTestStatus('info', `تم اختيار «${btn.querySelector('strong').textContent}» — الصق مفتاح الـ API الآن ثم اضغط اختبار أو حفظ.`);
+    $('#byokApiKey').focus();
+  };
+});
+$('#byokBaseUrl').addEventListener('input', highlightActiveByokPreset);
+$('#byokModel').addEventListener('input', highlightActiveByokPreset);
+
 $('#openEngineModalBtn').onclick = () => { syncByokModalInputs(); $('#engineModal').classList.add('open'); };
 $('#closeEngineModal').onclick = () => $('#engineModal').classList.remove('open');
 $('#engineModal').onclick = e => { if (e.target === $('#engineModal')) $('#engineModal').classList.remove('open'); };
+
+$('#testByokBtn').onclick = async () => {
+  const cfg = {
+    baseUrl: ($('#byokBaseUrl').value || 'https://api.openai.com/v1').trim().replace(/\/+$/, ''),
+    apiKey: ($('#byokApiKey').value || '').trim(),
+    model: ($('#byokModel').value || DEFAULT_BYOK_MODEL).trim(),
+  };
+  if (!cfg.apiKey) {
+    setByokTestStatus('err', 'أدخل مفتاح الـ API أولاً (AIza... لجوجل أو sk-... لـ OpenAI).');
+    $('#byokApiKey').focus();
+    return;
+  }
+  const btn = $('#testByokBtn');
+  btn.disabled = true;
+  setByokTestStatus('info', 'جاري التحقق من المفتاح والاتصال بالخادم…');
+  try {
+    if (isGeminiByokConfig(cfg)) {
+      const base = /generativelanguage\.googleapis\.com/i.test(cfg.baseUrl)
+        ? cfg.baseUrl
+        : 'https://generativelanguage.googleapis.com/v1beta';
+      const r = await fetch(`${base}/models/${encodeURIComponent(cfg.model)}?key=${encodeURIComponent(cfg.apiKey)}`, {
+        signal: AbortSignal.timeout(10000),
+      });
+      const j = await r.json().catch(() => null);
+      if (!r.ok) {
+        throw new Error(j?.error?.message || `فشل التحقق من Gemini (${r.status})`);
+      }
+      setByokTestStatus('ok', `✓ المفتاح شغال 100%! تم تأكيد الاتصال بموديل ${j?.displayName || cfg.model} — اضغط «حفظ الإعدادات والتفعيل» الآن.`);
+    } else {
+      const r = await fetch(`${cfg.baseUrl}/models`, {
+        headers: { Authorization: `Bearer ${cfg.apiKey}` },
+        signal: AbortSignal.timeout(10000),
+      });
+      const j = await r.json().catch(() => null);
+      if (!r.ok) {
+        throw new Error(j?.error?.message || `فشل التحقق من المفتاح (${r.status})`);
+      }
+      const list = Array.isArray(j?.data) ? j.data : [];
+      const hasModel = !list.length || list.some(m => m.id === cfg.model);
+      setByokTestStatus(
+        'ok',
+        hasModel
+          ? `✓ المفتاح شغال ومتصل بنجاح بموديل ${cfg.model}! اضغط «حفظ الإعدادات والتفعيل» وابدأ التصميم فوراً.`
+          : `✓ المفتاح شغال! (تأكد أن اسم الموديل «${cfg.model}» مفعّل على حسابك) — اضغط «حفظ الإعدادات والتفعيل».`
+      );
+    }
+  } catch (err) {
+    setByokTestStatus('err', `✗ تعذر التحقق: ${err.message || 'تأكد من صحة المفتاح أو رابط الخادم'}`);
+  } finally {
+    btn.disabled = false;
+  }
+};
+
 $('#saveByokBtn').onclick = () => {
   const cfg = {
     baseUrl: ($('#byokBaseUrl').value || 'https://api.openai.com/v1').trim().replace(/\/+$/, ''),
     apiKey: ($('#byokApiKey').value || '').trim(),
-    model: ($('#byokModel').value || 'gpt-image-1').trim(),
+    model: ($('#byokModel').value || DEFAULT_BYOK_MODEL).trim(),
   };
   localStorage.setItem(BYOK_STORAGE_KEY, JSON.stringify(cfg));
   if (cfg.apiKey) $('#modelSelect').value = 'byok:custom';
   $('#engineModal').classList.remove('open');
-  toast(cfg.apiKey ? 'تم حفظ مفتاح API الخاص وتفعيل الوضع بلا حد يومي ✦' : 'تم حفظ الإعدادات');
+  toast(cfg.apiKey ? `تم تفعيل ${cfg.model} بلا حد يومي ✦` : 'تم حفظ الإعدادات');
 };
 $('#clearByokBtn').onclick = () => {
   localStorage.removeItem(BYOK_STORAGE_KEY);
@@ -2633,6 +2805,7 @@ function buildFallbackPrintPrompts(userText, product, metrics, count, isEdit, ed
     ].filter(Boolean).join(' '));
   }
 
+  const styleGuide = STYLE_DIRECTIONS[selectedStyle] || STYLE_DIRECTIONS['agency-3d'];
   const dirs = [
     'Flagship Arab print-shop & agency standard (Cairo/Dubai commercial press quality), full-bleed flat 2D print artwork filling 100% of the canvas edge-to-edge, NO 3D mockup shadows or wooden table.',
     'Fresh distinct commercial agency layout direction, flat 2D edge-to-edge print file with high contrast and clean safe trim margins.',
@@ -2641,6 +2814,7 @@ function buildFallbackPrintPrompts(userText, product, metrics, count, isEdit, ed
   return Array.from({ length: count }, (_, i) => [
     `Create a flat 2D full-bleed print-ready Arabic ${prod.label} (exact dimensions ${metrics.shortLabel}) for: ${userText}.`,
     prod.guide,
+    `VISUAL STYLE DIRECTION: ${styleGuide}`,
     'Integrate every Arabic business name, doctor name, specialty, slogan, offer, address, and phone number requested by the user VERBATIM in Arabic with crisp, properly connected right-to-left modern Arabic typography.',
     dirs[i % dirs.length],
   ].join(' '));
@@ -2649,6 +2823,7 @@ function buildFallbackPrintPrompts(userText, product, metrics, count, isEdit, ed
 async function craftPrintArtDirection(userText, product, spec, count, isEdit, inputImages, editOptions = null, skipPuterDirector = false) {
   const metrics = computeExportMetrics(spec);
   const prod = PRODUCTS[product] || PRODUCTS.sign;
+  const styleGuide = STYLE_DIRECTIONS[selectedStyle] || STYLE_DIRECTIONS['agency-3d'];
   const historySummary = currentChat.messages
     .slice(-6)
     .filter(m => m.role === 'user' && m.text)
@@ -2670,6 +2845,7 @@ async function craftPrintArtDirection(userText, product, spec, count, isEdit, in
           isEdit,
           preserveMode: editOptions?.preserveMode || 'strict',
           regionHint: editOptions?.regionHint || '',
+          styleKey: selectedStyle,
           historySummary,
           references: inputImages.slice(0, 4),
           enhanceOnly: true,
@@ -2691,6 +2867,7 @@ async function craftPrintArtDirection(userText, product, spec, count, isEdit, in
         'You are an award-winning Arab commercial print graphic designer for a professional print shop in Egypt (مطبعة طارق أبوهمام).',
         `PRINT PRODUCT: ${prod.label} | EXACT TARGET DIMENSIONS: ${metrics.shortLabel} (aspect ${metrics.genRatioStr}).`,
         `SPECIFICATION: ${prod.guide}`,
+        `CHOSEN AGENCY VISUAL STYLE: ${styleGuide}`,
         `NEW PRINT DESIGN REQUEST: ${userText}`,
         historySummary ? `Recent context:\n${historySummary}` : '',
         'CRITICAL RULES:',
@@ -2793,6 +2970,7 @@ async function generateViaCloudflareServer(userText, product, spec, count, isEdi
       isEdit,
       preserveMode: editOptions?.preserveMode || 'strict',
       regionHint: editOptions?.regionHint || '',
+      styleKey: selectedStyle,
       historySummary,
       references: shrunkRefs,
       model: cfModelKey || 'klein-4b',
@@ -2841,7 +3019,7 @@ async function prepareImagePngForEdit(src, maxDim = 1536) {
 }
 
 async function generateViaGeminiByok(cfg, prompts, inputImages, editOptions) {
-  const model = /^gemini-/i.test(cfg.model || '') ? cfg.model : 'gemini-2.5-flash-image-preview';
+  const model = /^gemini-/i.test(cfg.model || '') ? cfg.model : 'gemini-2.5-flash-image';
   const base = /generativelanguage\.googleapis\.com/i.test(cfg.baseUrl || '')
     ? cfg.baseUrl.replace(/\/+$/, '')
     : 'https://generativelanguage.googleapis.com/v1beta';
@@ -2873,7 +3051,7 @@ async function generateViaGeminiByok(cfg, prompts, inputImages, editOptions) {
     const imgPart = respParts.find((pt) => pt.inlineData?.data || pt.inline_data?.data);
     const b64 = imgPart?.inlineData?.data || imgPart?.inline_data?.data;
     const mime = imgPart?.inlineData?.mimeType || imgPart?.inline_data?.mime_type || 'image/png';
-    if (!b64) throw new Error('لم يُرجع موديل Gemini صورة معدّلة — تأكد من اختيار موديل يدعم الصور مثل gemini-2.5-flash-image-preview.');
+    if (!b64) throw new Error('لم يُرجع موديل Gemini صورة — تأكد من اختيار موديل صور مثل gemini-2.5-flash-image أو gemini-nano-banana-3.');
     return `data:${mime};base64,${b64}`;
   });
 
@@ -2899,6 +3077,7 @@ async function generateViaByok(prompts, spec, inputImages = [], isEdit = false, 
   const m = computeExportMetrics(spec);
   const sizeStr = m.pxW > m.pxH * 1.2 ? '1536x1024' : m.pxH > m.pxW * 1.2 ? '1024x1536' : '1024x1024';
   const hasInputImage = Array.isArray(inputImages) && inputImages.length > 0;
+  const activeModel = cfg.model || DEFAULT_BYOK_MODEL;
 
   let preparedMain = null;
   let maskBlob = null;
@@ -2915,7 +3094,7 @@ async function generateViaByok(prompts, spec, inputImages = [], isEdit = false, 
       // True OpenAI-compatible In-Design Image Editing (POST /images/edits)
       const sendEditReq = async (includeFidelity) => {
         const fd = new FormData();
-        fd.append('model', cfg.model || 'gpt-image-1');
+        fd.append('model', activeModel);
         fd.append('prompt', p.slice(0, 3800));
         fd.append('n', '1');
         fd.append('size', sizeStr);
@@ -2933,7 +3112,7 @@ async function generateViaByok(prompts, spec, inputImages = [], isEdit = false, 
         });
       };
 
-      const supportsFidelity = /gpt-image/i.test(cfg.model || 'gpt-image-1');
+      const supportsFidelity = /gpt-image/i.test(activeModel);
       r = await sendEditReq(supportsFidelity);
       j = await r.json().catch(() => null);
       if (!r.ok && supportsFidelity && r.status === 400 && /input_fidelity|unknown/i.test(String(j?.error?.message || ''))) {
@@ -2948,7 +3127,7 @@ async function generateViaByok(prompts, spec, inputImages = [], isEdit = false, 
           Authorization: `Bearer ${cfg.apiKey}`,
         },
         body: JSON.stringify({
-          model: cfg.model || 'gpt-image-1',
+          model: activeModel,
           prompt: p.slice(0, 3800),
           n: 1,
           size: sizeStr,

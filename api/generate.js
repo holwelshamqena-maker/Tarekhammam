@@ -62,6 +62,14 @@ const PRODUCT_DIRECTIONS = {
   },
 };
 
+const STYLE_DIRECTIONS = {
+  'agency-3d': 'Flagship Egyptian & Gulf advertising agency commercial style: sculpted glossy 3D beveled metallic/gold Arabic headline typography with crisp outer glow and dark drop shadow, dramatic cinematic rim lighting, subtle neon/energy circuit or bokeh trails, photorealistic commercial product photography blended cleanly into a rich deep gradient backdrop, high-contrast pill badges for services and phone numbers.',
+  'luxury-gold': 'Ultra-luxury VIP executive print style: deep matte obsidian, royal emerald, or rich burgundy velvet background, embossed brushed 24k gold foil Arabic calligraphy/typography, fine geometric gold hairline frame accents, refined studio spotlighting, timeless prestige branding.',
+  'medical-clean': 'Clean authoritative medical & clinical print style: crisp bright white, serene turquoise, and deep navy accents, modern hygienic visual hierarchy, refined medical emblem and subtle light watermark, high-readability Arabic typography built for patient trust.',
+  'promo-bold': 'High-converting retail offer & discount campaign style: punchy energetic red, amber gold, and royal blue contrast, dynamic starburst or ribbon discount badges, bold ultra-legible Arabic headline and price callouts, irresistible commercial retail impact.',
+  'minimal-modern': 'Sleek modern corporate flat-vector style: clean architectural grids, refined dual-tone gradients, contemporary bold sans-serif Arabic typography, balanced negative space, crisp agency precision.',
+};
+
 function resolveModel(requested) {
   const key = String(requested || '').trim();
   if (key && ALLOWED_MODELS.has(key)) return ALLOWED_MODELS.get(key);
@@ -144,6 +152,7 @@ function buildPrintBannerFallback(input) {
     ].filter(Boolean).join(' '));
   }
 
+  const styleGuide = STYLE_DIRECTIONS[input.styleKey] || STYLE_DIRECTIONS['agency-3d'];
   const altTone = [
     'Flagship modern Arab design-agency print quality (Cairo/Dubai commercial press standard), crisp print-ready edges, zero mockup perspective.',
     'Distinct alternative agency graphic direction with refined color contrast, sharp commercial hierarchy, flat full-bleed press layout.',
@@ -152,6 +161,7 @@ function buildPrintBannerFallback(input) {
   return Array.from({ length: input.count }, (_, i) => [
     `Create a flat, full-bleed, ready-to-print Arabic ${prod.name} (exact dimensions ${sizeNote}) for: ${input.prompt}.`,
     prod.guide,
+    `VISUAL STYLE DIRECTION: ${styleGuide}`,
     'Render all requested Arabic names, slogans, services, addresses, and phone numbers VERBATIM in Arabic with crystal-clear, properly connected right-to-left commercial Arabic typography.',
     altTone[i % altTone.length],
   ].join(' '));
@@ -161,6 +171,7 @@ async function enhancePrintPromptsWithGemini(apiKey, input, refs) {
   if (!apiKey) return null;
 
   const prod = PRODUCT_DIRECTIONS[input.productType] || PRODUCT_DIRECTIONS.sign;
+  const styleGuide = STYLE_DIRECTIONS[input.styleKey] || STYLE_DIRECTIONS['agency-3d'];
   const sizeNote = input.sizeLabel || `${input.aspectW}:${input.aspectH}`;
   const historyNote = input.historySummary
     ? `Recent conversation context:\n${input.historySummary}\n`
@@ -181,6 +192,7 @@ async function enhancePrintPromptsWithGemini(apiKey, input, refs) {
     `PRINT PRODUCT TYPE: ${prod.name}`,
     `EXACT TARGET PRINT DIMENSIONS: ${sizeNote} (aspect ratio ${input.aspectW}:${input.aspectH})`,
     `PRODUCT DESIGN SPECIFICATION: ${prod.guide}`,
+    !input.isEdit ? `CHOSEN AGENCY VISUAL STYLE: ${styleGuide}` : '',
     input.isEdit
       ? `IN-DESIGN EDIT MODE: Modify the attached flat print design directly inside the artwork according to: ${input.prompt}`
       : `NEW PRINT DESIGN REQUEST: ${input.prompt}`,
@@ -377,9 +389,10 @@ module.exports = async (req, res) => {
   const isEdit = Boolean(body.isEdit);
   const preserveMode = body.preserveMode === 'balanced' ? 'balanced' : 'strict';
   const regionHint = String(body.regionHint || '').trim().slice(0, 300);
+  const styleKey = STYLE_DIRECTIONS[body.styleKey] ? body.styleKey : 'agency-3d';
   const historySummary = String(body.historySummary || '').trim().slice(0, 1200);
 
-  const input = { prompt, productType, aspectW, aspectH, sizeLabel, count, isEdit, preserveMode, regionHint, historySummary };
+  const input = { prompt, productType, aspectW, aspectH, sizeLabel, count, isEdit, preserveMode, regionHint, styleKey, historySummary };
 
   const enhancedResult = await enhancePrintPromptsWithGemini(
     (process.env.GEMINI_API_KEY || '').trim(),
