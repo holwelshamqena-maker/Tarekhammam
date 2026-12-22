@@ -40,12 +40,18 @@ const IDB_STORE = 'projects';
 let app = null;
 let db = null;
 let storage = null;
-let storageDisabled = false;
+let storageDisabled = (() => {
+  try { return sessionStorage.getItem('matbaamaker_storage_disabled') === '1'; } catch { return false; }
+})();
 
 try {
   app = initializeApp(FIREBASE_CONFIG);
   db = getFirestore(app);
   storage = getStorage(app);
+  if (storage) {
+    storage.maxUploadRetryTime = 3500;
+    storage.maxOperationRetryTime = 3500;
+  }
   isAnalyticsSupported()
     .then((ok) => { if (ok) getAnalytics(app); })
     .catch(() => {});
@@ -142,25 +148,33 @@ async function dataUrlToBlob(dataUrl) {
   return await resp.blob();
 }
 
+function disableStorageForSession() {
+  storageDisabled = true;
+  try { sessionStorage.setItem('matbaamaker_storage_disabled', '1'); } catch {}
+}
+
 async function persistImageForCloud(projectId, src, slotKey) {
   if (!src) return '';
   // Already an external / Firebase Storage URL
   if (!src.startsWith('data:image/')) return src;
 
-  // 1) Prefer Firebase Storage so full-resolution print designs never hit Firestore's 1MB limit
+  // 1) Try Firebase Storage with strict 4s fail-fast timeout so a missing/unconfigured bucket never hangs saves
   if (storage && !storageDisabled) {
     try {
       const compressedForUpload = await compressDataUrl(src, 2200, 0.9);
       const blob = await dataUrlToBlob(compressedForUpload);
       const path = `projects/${projectId}/${slotKey}.jpg`;
       const ref = storageRef(storage, path);
-      await uploadBytes(ref, blob, { contentType: 'image/jpeg' });
-      return await getDownloadURL(ref);
-    } catch (err) {
-      const code = String(err?.code || '');
-      if (/unauthorized|unauthenticated|bucket-not-found|retry-limit-exceeded/i.test(code)) {
-        storageDisabled = true;
-      }
+      const url = await Promise.race([
+        (async () => {
+          await uploadBytes(ref, blob, { contentType: 'image/jpeg' });
+          return await getDownloadURL(ref);
+        })(),
+        new Promise((_, reject) => setTimeout(() => reject(new Error('storage-timeout')), 4000)),
+      ]);
+      if (url) return url;
+    } catch {
+      disableStorageForSession();
     }
   }
 

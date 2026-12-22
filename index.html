@@ -593,6 +593,7 @@ body{overflow:hidden}
             <option value="cf:klein-4b" selected>Cloudflare مجاني (FLUX.2 4B • ~95/يوم)</option>
             <option value="cf:schnell">Cloudflare الأوفر (FLUX.1 Schnell • ~170/يوم)</option>
             <option value="cf:dev">Cloudflare احترافي (FLUX.2 Dev 32B)</option>
+            <option value="local:instant">محرك المطبعة الفوري (مجاني 100% بلا حد ∞)</option>
             <option value="puter:gpt-image-2.6-flare">GPT Image ✦ (Puter • اقتصادي)</option>
             <option value="puter:gemini-3.1-flash-image">Gemini 3.1 Flash (Puter • 1K)</option>
             <option value="byok:custom">مفتاح API خاص (بلا حد — من ⚙)</option>
@@ -959,6 +960,7 @@ const MODEL_NAMES = {
   'puter:gemini-3.1-flash-image': 'Gemini 3.1 Flash (Puter)',
   'gpt-image-2.6-flare': 'GPT Image 2.6',
   'gemini-3.1-flash-image': 'Gemini 3.1 Flash',
+  'local:instant': 'محرك المطبعة الفوري (مجاني ∞)',
   'byok:custom': 'مفتاح API خاص',
 };
 
@@ -1982,13 +1984,26 @@ $('#lbeSaveArchive').onclick = async () => {
       spec: { ...activeLightbox.spec },
       model: 'free-editor',
     });
-    const saved = await persistProject(currentChat);
-    currentChat = saved;
-    allChats = [saved, ...allChats.filter(c => c.id !== saved.id)];
+    const snapshotChat = {
+      ...currentChat,
+      thumbnail: mergedUrl || currentChat.thumbnail || '',
+    };
+    allChats = [snapshotChat, ...allChats.filter(c => c.id !== snapshotChat.id)];
     renderChatList();
     renderThread();
     closeLightbox();
     toast('تم حفظ التصميم المعدّل في الأرشيف بدون استهلاك أي رصيد AI ✦');
+
+    persistProject(snapshotChat)
+      .then((saved) => {
+        if (currentChat && currentChat.id === saved.id) {
+          currentChat.synced = saved.synced;
+          currentChat.thumbnail = saved.thumbnail || currentChat.thumbnail;
+        }
+        allChats = [saved, ...allChats.filter(c => c.id !== saved.id)];
+        renderChatList();
+      })
+      .catch(() => {});
   } catch (err) {
     toast(err.message || 'تعذر حفظ التعديل');
   }
@@ -2491,7 +2506,289 @@ async function generateViaPuterBudget(prompts, spec, puterModel, inputImages) {
   return { images, usedModel: `puter:${puterModel}` };
 }
 
+const ADD_TEXT_CMD_RE = /^(?:أضف|اضف|ضيف|اكتب|حط|ضع|زود|زوّد)(?:\s+(?:عليها|عليه|على\s+(?:الصورة|التصميم|اليافطة|البنر)|في\s+(?:الأسفل|الاسفل|الأعلى|الاعلى|المنتصف|الوسط)|تحت|فوق|اسم\s*(?:آخر|اخر|جديد)?|ايضا|أيضاً|ايضاً|كمان|نص|سطر|رقم(?:\s+(?:تليفون|هاتف|موبايل|واتس(?:اب)?))?|عبارة|كلمة))*\s*[:\-–]?\s*/i;
+
+function isSimpleAddTextCommand(userText) {
+  const t = String(userText || '').trim();
+  if (!/^(?:أضف|اضف|ضيف|اكتب|حط|ضع|زود|زوّد)(?:\s|$)/i.test(t)) return false;
+  if (/(?:خلفية|ثلاثي|3d|غي[ّ]?ر\s+التصميم|أعد\s+تصميم|اعد\s+تصميم|ارسم|ستايل)/i.test(t)) return false;
+  return true;
+}
+
+function detectStampPosition(userText) {
+  const t = String(userText || '');
+  if (/(?:في\s+)?(?:الأعلى|الاعلى|أعلى|اعلى)|فوق/.test(t)) return 'top';
+  if (/(?:في\s+)?(?:المنتصف|الوسط)/.test(t)) return 'center';
+  return 'bottom';
+}
+
+function extractStampText(userText) {
+  const cleaned = String(userText || '').trim().replace(ADD_TEXT_CMD_RE, '').trim();
+  return cleaned || String(userText || '').trim();
+}
+
+function detectPaletteFromArabic(text, product) {
+  const t = String(text || '');
+  if (/عنابي|نبيتي|طارق|أبوهمام/.test(t)) return { bg1: '#1a0a14', bg2: '#3b0d24', accent: '#d97706', primary: '#9f1252' };
+  if (/تركواز|طبي|أسنان|اسنان|عيادة|دكتور|د\./.test(t) || product === 'rx') return { bg1: '#0a2540', bg2: '#0f4c5c', accent: '#14b8a6', primary: '#0f766e' };
+  if (/أخضر|اخضر|زمردي|عقار/.test(t)) return { bg1: '#06201a', bg2: '#0d3b31', accent: '#d97706', primary: '#0f766e' };
+  if (/أحمر|احمر|مشويات|برجر|مطعم|شاورما/.test(t)) return { bg1: '#1c0909', bg2: '#450a0a', accent: '#f59e0b', primary: '#dc2626' };
+  if (/كحلي|أزرق|ازرق/.test(t)) return { bg1: '#0b1630', bg2: '#172a57', accent: '#f59e0b', primary: '#1d4ed8' };
+  if (/ذهبي|ذهب|عطر|عود|فاخر/.test(t)) return { bg1: '#121215', bg2: '#231e14', accent: '#eab308', primary: '#b45309' };
+  return { bg1: '#0f172a', bg2: '#1e293b', accent: '#d97706', primary: '#9f1252' };
+}
+
+function parseArabicPrintBrief(text) {
+  const raw = String(text || '').trim();
+  const phoneMatch = raw.match(/(?:01[0125]\d{8}|٠١[٠١٢٥][٠-٩]{8}|\+?\d{10,14})/);
+  const phone = phoneMatch ? phoneMatch[0] : '';
+  const quoted = raw.match(/[«"“]([^»"”]{2,70})[»"”]/);
+  let headline = quoted ? quoted[1].trim() : '';
+  let body = raw
+    .replace(/^(?:صمم|صمّم|اعمل|عمل|أريد|اريد|عايز)\s+(?:لي\s+)?(?:يافطة|بنر|كارت\s*شخصي|كارت|روشتة\s*طبيب|روشتة|فولدر|بروشور\s*إعلاني|بروشور|رول\s*أب)?\s*/i, '')
+    .trim();
+  if (!headline) {
+    const parts = body.split(/[،,\-\n•]/).map(s => s.trim()).filter(Boolean);
+    headline = (parts[0] || raw).slice(0, 56);
+    body = parts.slice(1).join(' • ').replace(phone, '').trim();
+  } else {
+    body = body
+      .replace(quoted[0], '')
+      .replace(phone, '')
+      .replace(/^(?:باسم|بعنوان|لـ|ل\s+|اسم)\s*/i, '')
+      .replace(/^[\s،,\-•:]+/, '')
+      .replace(/\s{2,}/g, ' ')
+      .trim();
+  }
+  return { headline, subline: body.slice(0, 120), phone };
+}
+
+async function generateInstantPrintLayouts(userText, product, spec, count, inputImages) {
+  if (document.fonts && document.fonts.ready) {
+    try { await document.fonts.ready; } catch {}
+  }
+
+  // Case A: Image attached -> stamp crisp Arabic text directly onto attached image at exact print size!
+  if (inputImages && inputImages.length > 0) {
+    const stampText = extractStampText(userText);
+    const stampPos = detectStampPosition(userText);
+    const { canvas } = await renderExactPrintCanvas(inputImages[0], spec, 'cover', null, {
+      text: stampText,
+      pos: stampPos,
+      font: 'Cairo',
+      bg: 'dark',
+      color: '#ffffff',
+      size: 100,
+    });
+    const outC = document.createElement('canvas');
+    const sc = Math.min(1, 1800 / Math.max(canvas.width, canvas.height));
+    outC.width = Math.round(canvas.width * sc);
+    outC.height = Math.round(canvas.height * sc);
+    outC.getContext('2d').drawImage(canvas, 0, 0, outC.width, outC.height);
+    return {
+      images: [outC.toDataURL('image/jpeg', 0.94)],
+      usedModel: 'local:instant',
+      reply: `تمت إضافة «${stampText}» فوراً على الصورة المرفقة بدون استهلاك أي رصيد AI — اضغط «+ نص / رقم (مجاني)» لتغيير الموضع أو الخط أو اللون، أو نزّل PNG بالمقاس المضبوط مباشرة.`,
+    };
+  }
+
+  // Case B: Brand-new instant flat 2D print design tailored to product type (0 AI credits, unlimited!)
+  const m = computeExportMetrics(spec);
+  const scaleOut = Math.min(1, 1800 / Math.max(m.pxW, m.pxH));
+  const W = Math.max(400, Math.round(m.pxW * scaleOut));
+  const H = Math.max(400, Math.round(m.pxH * scaleOut));
+  const minSide = Math.min(W, H);
+  const pal = detectPaletteFromArabic(userText, product);
+  const parsed = parseArabicPrintBrief(userText);
+
+  const images = Array.from({ length: Math.min(2, Math.max(1, count)) }, (_, variant) => {
+    const c = document.createElement('canvas');
+    c.width = W;
+    c.height = H;
+    const ctx = c.getContext('2d');
+    ctx.direction = 'rtl';
+
+    if (product === 'rx') {
+      // Authentic Egyptian Doctor Prescription Pad (روشتة طبيب) — pure white writable body!
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, W, H);
+
+      const headerH = Math.round(H * 0.21);
+      const grad = ctx.createLinearGradient(0, 0, W, headerH);
+      grad.addColorStop(0, variant === 0 ? pal.primary : pal.bg1);
+      grad.addColorStop(1, pal.bg2);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, headerH);
+
+      ctx.fillStyle = pal.accent;
+      ctx.fillRect(0, headerH, W, Math.max(4, Math.round(H * 0.008)));
+
+      // Doctor Name & Specialty in header
+      const hSize = Math.round(minSide * 0.068);
+      const sSize = Math.round(minSide * 0.032);
+      ctx.fillStyle = '#ffffff';
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'middle';
+      ctx.font = `800 ${hSize}px 'Cairo', Arial, sans-serif`;
+      ctx.fillText(parsed.headline || 'د. اسم الطبيب', W - Math.round(W * 0.07), Math.round(headerH * 0.42));
+
+      if (parsed.subline) {
+        ctx.fillStyle = 'rgba(255,255,255,0.9)';
+        ctx.font = `600 ${sSize}px 'Tajawal', Cairo, sans-serif`;
+        ctx.fillText(parsed.subline.slice(0, 60), W - Math.round(W * 0.07), Math.round(headerH * 0.74));
+      }
+
+      // Clean Rx Mark & Faint Watermark in pure white writable center
+      ctx.save();
+      ctx.direction = 'ltr';
+      ctx.fillStyle = pal.primary;
+      ctx.textAlign = 'left';
+      ctx.font = `800 ${Math.round(minSide * 0.085)}px 'Amiri', Georgia, serif`;
+      ctx.fillText('Rx /', Math.round(W * 0.07), headerH + Math.round(H * 0.08));
+      ctx.restore();
+
+      ctx.save();
+      ctx.globalAlpha = 0.055;
+      ctx.fillStyle = pal.primary;
+      ctx.textAlign = 'center';
+      ctx.font = `800 ${Math.round(minSide * 0.26)}px 'Amiri', serif`;
+      ctx.fillText('✚', W / 2, Math.round(H * 0.56));
+      ctx.restore();
+
+      // Patient info light line
+      ctx.strokeStyle = 'rgba(15,23,42,0.18)';
+      ctx.lineWidth = 2;
+      const lineY = headerH + Math.round(H * 0.13);
+      ctx.beginPath(); ctx.moveTo(W * 0.07, lineY); ctx.lineTo(W * 0.93, lineY); ctx.stroke();
+
+      // Clinic Footer Bar
+      const footH = Math.round(H * 0.11);
+      ctx.fillStyle = pal.bg1;
+      ctx.fillRect(0, H - footH, W, footH);
+      ctx.fillStyle = pal.accent;
+      ctx.fillRect(0, H - footH, W, 4);
+      ctx.fillStyle = '#ffffff';
+      ctx.textAlign = 'center';
+      ctx.font = `700 ${Math.round(minSide * 0.032)}px 'Cairo', sans-serif`;
+      ctx.fillText(parsed.phone ? `للحجز والاستعلام: ${parsed.phone}` : 'العنوان ومواعيد العيادة — للحجز والاستعلام', W / 2, H - Math.round(footH * 0.5));
+    } else {
+      // Rich Flat 2D Commercial Print Design for Sign / Card / Folder / Brochure
+      const g = ctx.createLinearGradient(0, 0, W, H);
+      g.addColorStop(0, variant === 0 ? pal.bg1 : pal.primary);
+      g.addColorStop(0.58, pal.bg2);
+      g.addColorStop(1, '#090d16');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, W, H);
+
+      // Sculpted radial spotlight
+      const rad = ctx.createRadialGradient(W * 0.22, H * 0.28, 10, W * 0.22, H * 0.28, Math.max(W, H) * 0.72);
+      rad.addColorStop(0, 'rgba(255,255,255,0.14)');
+      rad.addColorStop(0.45, `${pal.primary}55`);
+      rad.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = rad;
+      ctx.fillRect(0, 0, W, H);
+
+      // Sleek geometric accent panel on left
+      ctx.save();
+      ctx.fillStyle = variant === 0 ? pal.accent : pal.primary;
+      ctx.globalAlpha = 0.92;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(W * 0.14, 0);
+      ctx.lineTo(W * 0.06, H);
+      ctx.lineTo(0, H);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      // Architectural subtle lines
+      ctx.strokeStyle = 'rgba(255,255,255,0.07)';
+      ctx.lineWidth = Math.max(2, minSide * 0.004);
+      for (let r = minSide * 0.25; r < Math.max(W, H) * 0.85; r += minSide * 0.22) {
+        ctx.beginPath();
+        ctx.arc(W * 0.12, H * 0.5, r, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      // Typography block (right-aligned RTL with safe print margins)
+      const padX = Math.round(W * 0.085);
+      const maxTextW = Math.round(W * 0.74);
+      const headSize = Math.round(minSide * (W > H * 1.8 ? 0.16 : 0.095));
+      const subSize = Math.round(headSize * 0.44);
+      const phoneSize = Math.round(headSize * 0.42);
+
+      ctx.font = `800 ${headSize}px 'Cairo', Arial, sans-serif`;
+      const headLines = wrapCanvasText(ctx, parsed.headline || 'مطبعة طارق أبوهمام', maxTextW).slice(0, 2);
+      ctx.font = `600 ${subSize}px 'Tajawal', Cairo, sans-serif`;
+      const subLines = parsed.subline ? wrapCanvasText(ctx, parsed.subline, maxTextW).slice(0, 2) : [];
+
+      const headLH = Math.round(headSize * 1.24);
+      const subLH = Math.round(subSize * 1.45);
+      const pillH = parsed.phone ? Math.round(phoneSize * 2.0) : 0;
+      const gap = Math.round(minSide * 0.032);
+      const totalH = headLines.length * headLH + (subLines.length ? gap + subLines.length * subLH : 0) + (pillH ? gap * 1.2 + pillH : 0);
+      let y = Math.round((H - totalH) / 2);
+
+      // Accent top bar
+      ctx.fillStyle = pal.accent;
+      drawRoundRect(ctx, W - padX - Math.round(minSide * 0.14), y - Math.round(minSide * 0.04), Math.round(minSide * 0.14), Math.max(6, Math.round(minSide * 0.014)), 99);
+      ctx.fill();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'top';
+      ctx.shadowColor = 'rgba(0,0,0,0.4)';
+      ctx.shadowBlur = 16;
+      ctx.font = `800 ${headSize}px 'Cairo', Arial, sans-serif`;
+      for (const l of headLines) {
+        ctx.fillText(l, W - padX, y);
+        y += headLH;
+      }
+
+      if (subLines.length) {
+        y += Math.round(gap * 0.6);
+        ctx.fillStyle = 'rgba(255,255,255,0.9)';
+        ctx.font = `600 ${subSize}px 'Tajawal', Cairo, sans-serif`;
+        for (const l of subLines) {
+          ctx.fillText(l, W - padX, y);
+          y += subLH;
+        }
+      }
+
+      if (parsed.phone) {
+        y += Math.round(gap * 1.1);
+        ctx.font = `800 ${phoneSize}px 'Cairo', sans-serif`;
+        const tw = ctx.measureText(parsed.phone).width;
+        const pw = Math.round(tw + phoneSize * 2.2);
+        const px = W - padX - pw;
+        ctx.fillStyle = pal.accent;
+        drawRoundRect(ctx, px, y, pw, pillH, pillH / 2);
+        ctx.fill();
+        ctx.shadowColor = 'transparent';
+        ctx.fillStyle = '#0f172a';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(parsed.phone, px + pw / 2, y + pillH / 2 + 1);
+      }
+    }
+
+    return c.toDataURL('image/jpeg', 0.94);
+  });
+
+  return {
+    images,
+    usedModel: 'local:instant',
+    reply: `تم تجهيز التصميم عبر «محرك المطبعة الفوري» مجاناً بالكامل وبالمقاس المضبوط (${m.shortLabel} • ${m.effectiveDpi} DPI) — يمكنك إضافة نصوص إضافية عبر «+ نص / رقم (مجاني)» أو التحميل المباشر.`,
+  };
+}
+
 async function generateDesignsWithFailover(userText, product, spec, count, isEdit, selectedKey, inputImages) {
+  // 0) Smart Zero-Credit Shortcut: if user explicitly picked Instant Engine OR attached an image and asked to add text/phone
+  if (selectedKey === 'local:instant' || (inputImages.length > 0 && isSimpleAddTextCommand(userText))) {
+    setLiveLoadText(inputImages.length > 0 ? 'جاري إضافة النص العربي على الصورة بالمقاس المضبوط مجاناً…' : 'جاري تجهيز التصميم عبر محرك المطبعة الفوري المجاني…');
+    return await generateInstantPrintLayouts(userText, product, spec, count, inputImages);
+  }
+
   // 1) Direct Cloudflare Workers AI (Free ~95-170/day, zero Puter Low Balance popup!)
   if (selectedKey.startsWith('cf:')) {
     const cfKey = selectedKey.slice(3);
@@ -2506,7 +2803,14 @@ async function generateDesignsWithFailover(userText, product, spec, count, isEdi
         const byokRes = await generateViaByok(prompts, spec);
         return { ...byokRes, reply };
       }
-      throw new Error(`${cfErr.message} — يمكنك استخدام «+ نص / رقم (مجاني)» لإضافة نصوص على أي تصميم جاهز بدون رصيد، أو إضافة مفتاح API خاص من زر «⚙ المحرك والرصيد».`);
+      // Zero dead-end: seamlessly complete with Instant Free Print Engine when Cloudflare's daily free quota is exhausted!
+      setLiveLoadText('رصيد Cloudflare اليومي ممتلئ حتى 2:00 ص — جاري الإكمال فوراً عبر محرك المطبعة المجاني…');
+      toast('رصيد Cloudflare اليومي ممتلئ حتى 2:00 ص — تم الإكمال بالمحرك المجاني الفوري');
+      const instant = await generateInstantPrintLayouts(userText, product, spec, count, inputImages);
+      return {
+        ...instant,
+        reply: `${instant.reply} (ملاحظة: رصيد Cloudflare AI المجاني يتجدد تلقائياً الساعة 2:00 ص بتوقيت مصر، أو يمكنك إضافة مفتاح API من «⚙ المحرك والرصيد»).`,
+      };
     }
   }
 
@@ -2518,7 +2822,7 @@ async function generateDesignsWithFailover(userText, product, spec, count, isEdi
     return { ...res, reply };
   }
 
-  // 3) Puter AI (Budget mode) -> IMMEDIATELY falls back to FREE Cloudflare on Low Balance (zero repeated popups!)
+  // 3) Puter AI (Budget mode) -> IMMEDIATELY falls back to FREE Cloudflare -> Instant Free Engine on Low Balance
   const puterModel = selectedKey.replace(/^puter:/, '');
   const { prompts, reply } = await craftPrintArtDirection(userText, product, spec, count, isEdit, inputImages);
   setLiveLoadText('جاري التوليد عبر Puter AI (الوضع الاقتصادي)…');
@@ -2528,10 +2832,13 @@ async function generateDesignsWithFailover(userText, product, spec, count, isEdi
   } catch (pErr) {
     const msg = String(pErr?.message || '');
     if (pErr.lowBalance || /balance|credit|funding|402|upgrade|insufficient/i.test(msg)) {
-      setLiveLoadText('نفد رصيد Puter — جاري التحويل تلقائياً إلى خادم Cloudflare المجاني لإكمال التصميم…');
-      toast('تم التحويل تلقائياً لخادم Cloudflare المجاني بعد انتهاء رصيد Puter');
+      setLiveLoadText('نفد رصيد Puter — جاري التحويل تلقائياً إلى البديل المجاني لإكمال التصميم…');
       $('#modelSelect').value = 'cf:klein-4b';
-      return await generateViaCloudflareServer(userText, product, spec, count, isEdit, inputImages, 'klein-4b');
+      try {
+        return await generateViaCloudflareServer(userText, product, spec, count, isEdit, inputImages, 'klein-4b');
+      } catch {
+        return await generateInstantPrintLayouts(userText, product, spec, count, inputImages);
+      }
     }
     throw pErr;
   }
@@ -2611,10 +2918,26 @@ async function handleSend(customOverride = null) {
     };
     currentChat.updatedAt = Date.now();
 
-    const saved = await persistProject(currentChat);
-    currentChat = saved;
-    allChats = [saved, ...allChats.filter(c => c.id !== saved.id)];
+    // Render finished designs immediately & re-enable Send without blocking on cloud upload!
+    const snapshotChat = {
+      ...currentChat,
+      thumbnail: images[0] || currentChat.thumbnail || '',
+    };
+    allChats = [snapshotChat, ...allChats.filter(c => c.id !== snapshotChat.id)];
     renderChatList();
+    renderThread();
+
+    // Persist to IndexedDB + Firebase Cloud Archive asynchronously in background
+    persistProject(snapshotChat)
+      .then((saved) => {
+        if (currentChat && currentChat.id === saved.id) {
+          currentChat.synced = saved.synced;
+          currentChat.thumbnail = saved.thumbnail || currentChat.thumbnail;
+        }
+        allChats = [saved, ...allChats.filter(c => c.id !== saved.id)];
+        renderChatList();
+      })
+      .catch(() => {});
   } catch (err) {
     currentChat.messages[aiIndex] = {
       role: 'ai',

@@ -234,7 +234,7 @@ function friendlyCloudflareError(status, msg, modelId) {
     return 'بيانات Cloudflare غير صحيحة أو الـ Token لا يملك صلاحية Workers AI.';
   }
   if (status === 429 || /quota|rate limit|neurons|capacity/i.test(m)) {
-    return 'تم استهلاك الحد المجاني اليومي لـ Cloudflare Workers AI — استخدم المحرك غير المحدود (GPT Image / Gemini).';
+    return 'تم استهلاك الرصيد المجاني اليومي لـ Cloudflare Workers AI (يتجدد تلقائياً الساعة 2:00 صباحاً بتوقيت مصر).';
   }
   if (status === 404 || /No route|not found|does not exist/i.test(m)) {
     return `تعذر الوصول لموديل Cloudflare (${modelId}).`;
