@@ -1,42 +1,50 @@
-// Vercel Serverless Function — يولّد 3 تصاميم مجاناً عبر Cloudflare Workers AI (FLUX.1 schnell)
-// ويستخدم GEMINI_API_KEY (اختياري، باقة النصوص المجانية) لتحويل الوصف العربي والصورة المرجعية
-// إلى أوصاف إنجليزية احترافية تعطي جودة أعلى بدون نصوص مشوّهة.
-// المفاتيح تُقرأ من متغيرات البيئة في Vercel ولا تظهر للمتصفح أبداً.
+// Vercel Serverless Function — يولّد 3 تصاميم بدقة عالية مجاناً عبر Cloudflare Workers AI
+// النموذج الافتراضي: FLUX.2 [klein] 4B — التزام عالٍ جداً بالوصف، مقاسات حقيقية،
+// ودعم مباشر لتعديل/مطابقة الصورة المرجعية (input_image_0).
+// ويستخدم GEMINI_API_KEY (اختياري، باقة النصوص مجانية) لترجمة الطلب العربي حرفياً إلى إنجليزية دقيقة
+// بدون اختراع عناصر عشوائية غير مطلوبة.
 
-const CF_MODEL = (process.env.CF_IMAGE_MODEL || '@cf/black-forest-labs/flux-1-schnell').trim();
+const CF_MODEL = (process.env.CF_IMAGE_MODEL || '@cf/black-forest-labs/flux-2-klein-4b').trim();
 const CF_STEPS = Math.min(8, Math.max(1, Number.parseInt(process.env.CF_STEPS || '4', 10) || 4));
+const IS_FLUX2 = /flux-2/i.test(CF_MODEL);
 
 const GEMINI_TEXT_MODELS = [
   process.env.GEMINI_TEXT_MODEL,
   'gemini-3.8-flash',
   'gemini-3.5-flash-lite',
+  'gemini-3-flash-preview',
   'gemini-2.5-flash',
 ].filter(Boolean);
 
-const RATIOS = {
-  '1080 × 1080': '1:1',
-  '1080 × 1350': '4:5',
-  '1920 × 1080': '16:9',
-  '1080 × 1920': '9:16',
+const SIZE_DIMS = {
+  '1080 × 1080': { width: 1024, height: 1024, ratio: '1:1' },
+  '1080 × 1350': { width: 896, height: 1120, ratio: '4:5' },
+  '1920 × 1080': { width: 1280, height: 720, ratio: '16:9' },
+  '1080 × 1920': { width: 720, height: 1280, ratio: '9:16' },
 };
 
 const STYLES = {
-  'احترافي ملوّن': 'professional commercial advertising visual, rich vibrant color palette, crisp studio lighting, clean balanced layout',
-  'فاخر وهادئ': 'premium luxury aesthetic, calm muted palette with gold and deep navy accents, generous negative space, soft cinematic lighting',
-  'جريء وحيوي': 'bold energetic poster aesthetic, high-contrast saturated colors, dynamic diagonal composition, strong visual impact',
-  'بسيط وحديث': 'minimal modern design aesthetic, clean geometric shapes, refined limited color palette, generous breathing room',
+  'احترافي ملوّن': 'professional crisp commercial photography, balanced vibrant natural colors, sharp focus',
+  'فاخر وهادئ': 'refined luxury aesthetic, calm muted tones with subtle gold or deep navy accents, soft cinematic lighting',
+  'جريء وحيوي': 'bold energetic composition, strong contrast and saturated colors, crisp commercial look',
+  'بسيط وحديث': 'clean minimal modern style, uncluttered background, soft even lighting, simple shapes',
 };
 
-const DIRECTIONS = [
-  'Hero composition: the main printed product or service centered prominently as the focal point with clean uncluttered negative space near the top and bottom.',
-  'Split editorial composition: realistic close-up scene of the service on one side and a smooth clean solid/gradient background area on the other side.',
-  'Lifestyle commercial scene: authentic modern workshop or business environment with finished printed materials, soft depth of field, and clear space for branding.',
+const VARIATIONS = [
+  'Direct literal depiction matching the user request faithfully.',
+  'Same exact requested subject and elements, framed from a slightly different clean camera angle.',
+  'Same exact requested subject and elements, with refined alternate lighting and subtle depth.',
 ];
 
 function parseDataUrl(s) {
   if (typeof s !== 'string' || s.length > 6_000_000) return null;
   const m = /^data:(image\/(?:jpeg|jpg|png|webp));base64,(.+)$/i.exec(s);
-  return m ? { mime: m[1].toLowerCase() === 'image/jpg' ? 'image/jpeg' : m[1].toLowerCase(), data: m[2] } : null;
+  return m
+    ? {
+        mime: m[1].toLowerCase() === 'image/jpg' ? 'image/jpeg' : m[1].toLowerCase(),
+        data: m[2],
+      }
+    : null;
 }
 
 function detectImageMime(base64) {
@@ -45,15 +53,13 @@ function detectImageMime(base64) {
   return 'image/jpeg';
 }
 
-function buildFallbackPrompt({ prompt, style, platform, ratio }, direction) {
+function buildFallbackPrompt({ prompt, style }, variation) {
+  const styleDesc = STYLES[style] || STYLES['احترافي ملوّن'];
   return [
-    'High-resolution commercial advertising photograph for a marketing banner.',
-    `Subject: ${prompt}`,
-    `Visual style: ${STYLES[style] || STYLES['احترافي ملوّن']}.`,
-    platform ? `Intended platform: ${platform}.` : '',
-    `Composition framed nicely for aspect ratio ${ratio}.`,
-    direction,
-    'Sharp focus, studio-quality lighting, realistic textures, absolutely no text, no letters, no words, no watermarks, no distorted hands or faces.',
+    prompt,
+    styleDesc + '.',
+    variation,
+    'Sharp high-resolution image, realistic details, no watermarks.',
   ].filter(Boolean).join(' ').slice(0, 1900);
 }
 
@@ -61,21 +67,31 @@ async function enhancePromptsWithGemini(apiKey, input, ref) {
   if (!apiKey) return null;
 
   const instruction = [
-    'You are an art director writing image-generation prompts for FLUX.1 schnell.',
-    'Convert the Arabic marketing banner brief (and attached reference image if provided) into 3 DISTINCT English prompts matching these 3 directions:',
-    `1) ${DIRECTIONS[0]}`,
-    `2) ${DIRECTIONS[1]}`,
-    `3) ${DIRECTIONS[2]}`,
-    `Arabic brief: ${input.prompt}`,
-    `Visual style: ${STYLES[input.style] || STYLES['احترافي ملوّن']}`,
-    input.platform ? `Platform: ${input.platform}` : '',
-    `Aspect ratio framing: ${input.ratio}`,
-    ref ? 'Study the attached reference image carefully and incorporate its colors, products, materials, and visual vibe into all 3 prompts.' : '',
-    'STRICT RULES:',
-    '- Output ONLY valid JSON: {"prompts": ["prompt1", "prompt2", "prompt3"]}',
-    '- Each prompt must be purely in English, vivid, specific, photographic, under 450 characters.',
-    '- Explicitly keep all scenes completely free of text, letters, logos, signs with words, or watermarks (so clean Arabic typography can be overlaid afterward).',
-    '- Leave clean uncluttered negative space suitable for an Arabic headline.',
+    'You are a literal, faithful prompt translator and art director for FLUX.2 image generation.',
+    'Your #1 rule is STRICT OBEDIENCE to the user request.',
+    'Translate EVERY concrete detail from the user\'s Arabic request into clear, accurate English:',
+    '- exact subjects, objects, products, people, counts, actions, colors, clothing, materials, setting, background, and composition.',
+    '- DO NOT invent unrelated objects, workshops, printing shops, logos, people, or scenes that the user did NOT ask for.',
+    '- DO NOT replace or reinterpret what the user asked for.',
+    '',
+    `User request (Arabic): ${input.prompt}`,
+    `Requested style hint: ${STYLES[input.style] || STYLES['احترافي ملوّن']}`,
+    input.platform ? `Intended platform: ${input.platform}` : '',
+    `Frame aspect ratio: ${input.ratio}`,
+    ref
+      ? 'A reference image IS ATTACHED and will also be sent directly to FLUX.2 for image-to-image editing/generation. Write prompts that explicitly instruct keeping the exact key subject/product/colors/logo from the reference image while applying ONLY the changes requested by the user.'
+      : '',
+    '',
+    'Produce 3 slightly varied English prompts that ALL depict the EXACT SAME requested subject faithfully:',
+    `1) ${VARIATIONS[0]}`,
+    `2) ${VARIATIONS[1]}`,
+    `3) ${VARIATIONS[2]}`,
+    '',
+    'STRICT OUTPUT RULES:',
+    '- Return ONLY valid JSON: {"prompts": ["prompt1", "prompt2", "prompt3"]}',
+    '- Write each prompt purely in English, concrete and descriptive, under 500 characters.',
+    '- Avoid gibberish text or watermarks. Only include written words inside the image if the user explicitly asked for specific words.',
+    '- Never invent phone numbers, brand names, or extra random decorations.',
   ].filter(Boolean).join('\n');
 
   const parts = [{ text: instruction }];
@@ -93,7 +109,7 @@ async function enhancePromptsWithGemini(apiKey, input, ref) {
           body: JSON.stringify({
             contents: [{ parts }],
             generationConfig: {
-              temperature: 0.7,
+              temperature: 0.25,
               responseMimeType: 'application/json',
             },
           }),
@@ -138,22 +154,40 @@ function friendlyCloudflareError(status, msg) {
   return `خطأ من Cloudflare (${status}): ${m.slice(0, 220) || 'تعذر توليد الصورة'}`;
 }
 
-async function generateOne(accountId, token, promptText) {
+async function generateOne(accountId, token, promptText, dims, ref) {
   const url = `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(accountId)}/ai/run/${CF_MODEL}`;
-  const payload = {
-    prompt: promptText.slice(0, 2000),
-    steps: CF_STEPS,
-  };
+  let res;
 
-  const res = await fetch(url, {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${token}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify(payload),
-    signal: AbortSignal.timeout(45000),
-  });
+  if (IS_FLUX2) {
+    const fd = new FormData();
+    fd.append('prompt', promptText.slice(0, 2000));
+    fd.append('width', String(dims.width));
+    fd.append('height', String(dims.height));
+    if (ref) {
+      const refBuf = Buffer.from(ref.data, 'base64');
+      const ext = ref.mime === 'image/png' ? 'png' : ref.mime === 'image/webp' ? 'webp' : 'jpg';
+      fd.append('input_image_0', new Blob([refBuf], { type: ref.mime }), `reference.${ext}`);
+    }
+    res = await fetch(url, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+      body: fd,
+      signal: AbortSignal.timeout(45000),
+    });
+  } else {
+    res = await fetch(url, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        prompt: promptText.slice(0, 2000),
+        steps: CF_STEPS,
+      }),
+      signal: AbortSignal.timeout(45000),
+    });
+  }
 
   const contentType = (res.headers.get('content-type') || '').toLowerCase();
 
@@ -216,14 +250,14 @@ module.exports = async (req, res) => {
   const prompt = String(body.prompt || '').trim().slice(0, 1500);
   if (!prompt) return res.status(400).json({ error: 'اكتب وصف التصميم أولاً.' });
 
-  const size = RATIOS[body.size] ? body.size : '1080 × 1080';
-  const ratio = RATIOS[size];
+  const size = SIZE_DIMS[body.size] ? body.size : '1080 × 1080';
+  const dims = SIZE_DIMS[size];
   const ref = parseDataUrl(body.reference);
   const input = {
     prompt,
     style: body.style,
     platform: String(body.platform || '').slice(0, 100),
-    ratio,
+    ratio: dims.ratio,
   };
 
   const enhancedPrompts = await enhancePromptsWithGemini(
@@ -232,10 +266,10 @@ module.exports = async (req, res) => {
     ref
   );
 
-  const prompts = enhancedPrompts || DIRECTIONS.map((d) => buildFallbackPrompt(input, d));
+  const prompts = enhancedPrompts || VARIATIONS.map((v) => buildFallbackPrompt(input, v));
 
   const results = await Promise.allSettled(
-    prompts.map((p) => generateOne(accountId, apiToken, p))
+    prompts.map((p) => generateOne(accountId, apiToken, p, dims, ref))
   );
 
   const images = results.filter((x) => x.status === 'fulfilled').map((x) => x.value);
@@ -250,5 +284,6 @@ module.exports = async (req, res) => {
     provider: 'cloudflare',
     model: CF_MODEL,
     enhanced: Boolean(enhancedPrompts),
+    usedReference: Boolean(ref && IS_FLUX2),
   });
 };

@@ -103,7 +103,7 @@ body{margin:0;background:var(--bg);font-family:Cairo,Arial,sans-serif;color:var(
       <h2>أضف صورة مرجعية <span class="mini">(اختياري)</span></h2>
       <label class="drop" for="file">
         <img id="thumb" alt="معاينة الصورة المرجعية">
-        <div><b>اضغط لرفع صورة</b><span>يتم تحليل ألوانها وأسلوبها لتوليد تصميم متناسق</span></div>
+        <div><b>اضغط لرفع صورة</b><span>تُرسل مباشرة للذكاء الاصطناعي ليحافظ على عناصرك ويعدّل عليها حسب طلبك</span></div>
       </label>
       <input id="file" class="hidden" type="file" accept="image/*">
 
@@ -251,7 +251,7 @@ function wrapText(ctx, text, maxWidth) {
 }
 
 function card(src, i, sizeKey) {
-  const titles = ['الاتجاه الأول', 'الاتجاه الثاني', 'الاتجاه الثالث'];
+  const titles = ['مطابق لطلبك', 'زاوية بديلة', 'إضاءة بديلة'];
   const meta = SIZE_MAP[sizeKey] || SIZE_MAP['1080 × 1080'];
 
   const d = document.createElement('article');
