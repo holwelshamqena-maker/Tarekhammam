@@ -259,16 +259,28 @@ async function enhancePrintPromptsWithGemini(apiKey, input, refs) {
   return null;
 }
 
+const GEMINI_IMAGE_MODELS = [
+  process.env.GEMINI_IMAGE_MODEL,
+  'gemini-2.5-flash-image',
+  'gemini-3.1-flash-image',
+  'gemini-2.0-flash-exp-image-generation',
+  'gemini-nano-banana-3',
+].filter(Boolean);
+
 function friendlyCloudflareError(status, msg, modelId) {
-  const m = String(msg || '');
+  const m = String(msg || '').trim();
+  const detail = m ? ` [${m.slice(0, 140)}]` : '';
   if (status === 401 || status === 403 || /Authentication error|Invalid|Unauthorized|permission/i.test(m)) {
-    return 'بيانات Cloudflare غير صحيحة أو الـ Token لا يملك صلاحية Workers AI.';
+    return `بيانات Cloudflare غير صحيحة أو الـ Token لا يملك صلاحية Workers AI.${detail}`;
   }
-  if (status === 429 || /quota|rate limit|neurons|capacity/i.test(m)) {
-    return 'تم استهلاك الرصيد المجاني اليومي لـ Cloudflare Workers AI (يتجدد تلقائياً الساعة 2:00 صباحاً بتوقيت مصر).';
+  if (/capacity|temporarily|overloaded|3040/i.test(m)) {
+    return `يوجد ضغط مؤقت على سيرفرات Cloudflare المجانية حالياً — أعد المحاولة بعد قليل.${detail}`;
+  }
+  if (status === 429 || /daily|allocation|quota|rate limit|neurons|4006/i.test(m)) {
+    return `تم استهلاك الحصة المجانية اليومية لـ Cloudflare Workers AI (تتجدد 2:00 ص بتوقيت مصر).${detail}`;
   }
   if (status === 404 || /No route|not found|does not exist/i.test(m)) {
-    return `تعذر الوصول لموديل Cloudflare (${modelId}).`;
+    return `تعذر الوصول لموديل Cloudflare (${modelId}).${detail}`;
   }
   if (/NSFW|8007/i.test(m)) {
     return 'رفض فلتر الأمان وصف الصورة. جرّب إعادة الصياغة.';
@@ -277,9 +289,122 @@ function friendlyCloudflareError(status, msg, modelId) {
 }
 
 function isQuotaOrModelError(errMsg) {
-  return /الرصيد المجاني|الحد المجاني|ضغط مؤقت|تعذر الوصول لموديل|quota|rate limit|neurons|capacity|429|404/i.test(
+  return /الحصة المجانية|الرصيد المجاني|الحد المجاني|ضغط مؤقت|تعذر الوصول لموديل|quota|rate limit|neurons|capacity|429|404/i.test(
     String(errMsg || '')
   );
+}
+
+async function generateViaGeminiImageServer(apiKey, promptText, dims, refs) {
+  if (!apiKey) throw new Error('GEMINI_API_KEY غير مهيأ على الخادم');
+  let lastErr = 'تعذر توليد الصورة عبر Gemini Image';
+  for (const model of GEMINI_IMAGE_MODELS) {
+    try {
+      const parts = [{ text: promptText.slice(0, 3500) }];
+      for (const ref of (refs || []).slice(0, 3)) {
+        parts.push({ inline_data: { mime_type: ref.mime, data: ref.data } });
+      }
+      const r = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+          body: JSON.stringify({
+            contents: [{ parts }],
+            generationConfig: { responseModalities: ['IMAGE', 'TEXT'] },
+          }),
+          signal: AbortSignal.timeout(45000),
+        }
+      );
+      const j = await r.json().catch(() => null);
+      if (!r.ok) {
+        lastErr = j?.error?.message || `Gemini HTTP ${r.status} (${model})`;
+        continue;
+      }
+      const respParts = j?.candidates?.[0]?.content?.parts || [];
+      const imgPart = respParts.find((pt) => pt.inlineData?.data || pt.inline_data?.data);
+      const b64 = imgPart?.inlineData?.data || imgPart?.inline_data?.data;
+      const mime = imgPart?.inlineData?.mimeType || imgPart?.inline_data?.mime_type || 'image/png';
+      if (b64) {
+        return { dataUrl: `data:${mime};base64,${b64}`, model };
+      }
+      lastErr = `لم يُرجع موديل ${model} بيانات صورة`;
+    } catch (e) {
+      lastErr = e.message || String(e);
+    }
+  }
+  throw new Error(lastErr);
+}
+
+async function generateViaOpenAiServer(apiKey, promptText, dims, refs, isEdit, preserveMode) {
+  const baseUrl = (process.env.OPENAI_BASE_URL || 'https://api.openai.com/v1').trim().replace(/\/+$/, '');
+  const model = (process.env.OPENAI_IMAGE_MODEL || 'gpt-image-2.5-flare').trim();
+  const quality = (process.env.OPENAI_IMAGE_QUALITY || 'medium').trim();
+  const sizeStr = dims.width > dims.height * 1.15 ? '1536x1024' : dims.height > dims.width * 1.15 ? '1024x1536' : '1024x1024';
+
+  let r, j;
+  if (refs && refs.length > 0) {
+    const sendEdit = async (withFidelity) => {
+      const fd = new FormData();
+      fd.append('model', model);
+      fd.append('prompt', promptText.slice(0, 3800));
+      fd.append('n', '1');
+      fd.append('size', sizeStr);
+      if (quality) fd.append('quality', quality);
+      if (withFidelity) fd.append('input_fidelity', preserveMode === 'balanced' ? 'low' : 'high');
+      const ref0 = refs[0];
+      const buf = Buffer.from(ref0.data, 'base64');
+      const ext = ref0.mime === 'image/png' ? 'png' : 'jpg';
+      fd.append('image', new Blob([buf], { type: ref0.mime }), `design.${ext}`);
+      return await fetch(`${baseUrl}/images/edits`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${apiKey}` },
+        body: fd,
+        signal: AbortSignal.timeout(55000),
+      });
+    };
+    const tryFid = /gpt-image/i.test(model);
+    r = await sendEdit(tryFid);
+    j = await r.json().catch(() => null);
+    if (!r.ok && tryFid && r.status === 400 && /input_fidelity|unknown/i.test(String(j?.error?.message || ''))) {
+      r = await sendEdit(false);
+      j = await r.json().catch(() => null);
+    }
+  } else {
+    const payload = {
+      model,
+      prompt: promptText.slice(0, 3800),
+      n: 1,
+      size: sizeStr,
+    };
+    if (quality) payload.quality = quality;
+    r = await fetch(`${baseUrl}/images/generations`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(55000),
+    });
+    j = await r.json().catch(() => null);
+  }
+
+  if (!r.ok) {
+    throw new Error(j?.error?.message || `OpenAI HTTP ${r.status}`);
+  }
+  const item = j?.data?.[0];
+  if (item?.b64_json) {
+    return { dataUrl: `data:image/png;base64,${item.b64_json}`, model };
+  }
+  if (item?.url) {
+    const imgResp = await fetch(item.url, { signal: AbortSignal.timeout(25000) });
+    if (imgResp.ok) {
+      const ab = await imgResp.arrayBuffer();
+      const ct = (imgResp.headers.get('content-type') || 'image/png').split(';')[0];
+      return { dataUrl: `data:${ct};base64,${Buffer.from(ab).toString('base64')}`, model };
+    }
+  }
+  throw new Error('لم يُرجع OpenAI بيانات صورة صالحة');
 }
 
 async function generateOne(accountId, token, modelId, promptText, dims, refs) {
@@ -414,66 +539,133 @@ module.exports = async (req, res) => {
     });
   }
 
+  const geminiApiKey = (process.env.GEMINI_API_KEY || '').trim();
+  const openaiApiKey = (process.env.OPENAI_API_KEY || '').trim();
   const accountId = (process.env.CF_ACCOUNT_ID || '').trim();
   const apiToken = (process.env.CF_API_TOKEN || '').trim();
-  if (!accountId || !apiToken) {
-    return res.status(503).json({
-      error: 'خادم Cloudflare غير مهيأ — استخدم المحرك غير المحدود مباشرة.',
-      quotaExhausted: true,
-      prompts,
-      reply,
-      enhanced: Boolean(enhancedResult),
-    });
+
+  // Direct OpenAI server-side mode (when OPENAI_API_KEY is configured and chosen as primary or requested)
+  if (openaiApiKey && (String(body.model || '').toLowerCase() === 'openai' || (process.env.PRIMARY_PROVIDER || '').trim().toLowerCase() === 'openai')) {
+    const oaRes = await Promise.allSettled(
+      prompts.map((p) => generateViaOpenAiServer(openaiApiKey, p, dims, refs, isEdit, preserveMode))
+    );
+    const oaImages = oaRes.filter((x) => x.status === 'fulfilled').map((x) => x.value.dataUrl);
+    if (oaImages.length) {
+      const oaModel = oaRes.find((x) => x.status === 'fulfilled')?.value?.model || 'gpt-image-2.5-flare';
+      return res.status(200).json({
+        images: oaImages,
+        prompts,
+        reply,
+        productType,
+        provider: 'openai',
+        model: oaModel,
+        fallbackUsed: false,
+        enhanced: Boolean(enhancedResult),
+        durationMs: Date.now() - startedAt,
+      });
+    }
   }
 
   let activeModel = resolveModel(body.model);
   let fallbackUsed = false;
+  let results = [];
 
-  let results = await Promise.allSettled(
-    prompts.map((p) => generateOne(accountId, apiToken, activeModel, p, dims, refs))
-  );
-
-  for (const candidate of FALLBACK_CHAIN) {
-    const failedIndexes = results
-      .map((result, index) => ({ result, index }))
-      .filter(({ result }) => result.status === 'rejected')
-      .filter(({ result }) => isQuotaOrModelError(result.reason?.message || ''))
-      .map(({ index }) => index);
-
-    if (!failedIndexes.length) break;
-    if (candidate === activeModel) continue;
-
-    activeModel = candidate;
-    fallbackUsed = true;
-    const retryResults = await Promise.allSettled(
-      failedIndexes.map((index) => generateOne(accountId, apiToken, activeModel, prompts[index], dims, refs))
+  if (accountId && apiToken) {
+    results = await Promise.allSettled(
+      prompts.map((p) => generateOne(accountId, apiToken, activeModel, p, dims, refs))
     );
-    retryResults.forEach((retry, retryIndex) => {
-      results[failedIndexes[retryIndex]] = retry;
-    });
+
+    for (const candidate of FALLBACK_CHAIN) {
+      const failedIndexes = results
+        .map((result, index) => ({ result, index }))
+        .filter(({ result }) => result.status === 'rejected')
+        .filter(({ result }) => isQuotaOrModelError(result.reason?.message || ''))
+        .map(({ index }) => index);
+
+      if (!failedIndexes.length) break;
+      if (candidate === activeModel) continue;
+
+      activeModel = candidate;
+      fallbackUsed = true;
+      const retryResults = await Promise.allSettled(
+        failedIndexes.map((index) => generateOne(accountId, apiToken, activeModel, prompts[index], dims, refs))
+      );
+      retryResults.forEach((retry, retryIndex) => {
+        results[failedIndexes[retryIndex]] = retry;
+      });
+    }
   }
 
   const images = results.filter((x) => x.status === 'fulfilled').map((x) => x.value);
-  if (!images.length) {
-    const msg = results.find((x) => x.status === 'rejected')?.reason?.message || 'تعذر توليد الصور';
-    return res.status(isQuotaOrModelError(msg) ? 429 : 502).json({
-      error: msg,
-      quotaExhausted: isQuotaOrModelError(msg),
+  if (images.length) {
+    return res.status(200).json({
+      images,
       prompts,
       reply,
+      productType,
+      provider: 'cloudflare',
+      model: activeModel,
+      fallbackUsed,
       enhanced: Boolean(enhancedResult),
+      durationMs: Date.now() - startedAt,
     });
   }
 
-  return res.status(200).json({
-    images,
+  const cfErrMsg = results.find((x) => x.status === 'rejected')?.reason?.message || 'خادم Cloudflare غير مهيأ حالياً.';
+  let fallbackErr = '';
+
+  // Automatic Fallback 1: Server-side OpenAI GPT-Image (when OPENAI_API_KEY is configured on Vercel)
+  if (openaiApiKey) {
+    const oaRes = await Promise.allSettled(
+      prompts.map((p) => generateViaOpenAiServer(openaiApiKey, p, dims, refs, isEdit, preserveMode))
+    );
+    const oaImages = oaRes.filter((x) => x.status === 'fulfilled').map((x) => x.value.dataUrl);
+    if (oaImages.length) {
+      const oaModel = oaRes.find((x) => x.status === 'fulfilled')?.value?.model || 'gpt-image-2.5-flare';
+      return res.status(200).json({
+        images: oaImages,
+        prompts,
+        reply,
+        productType,
+        provider: 'openai',
+        model: oaModel,
+        fallbackUsed: true,
+        enhanced: Boolean(enhancedResult),
+        durationMs: Date.now() - startedAt,
+      });
+    }
+    fallbackErr = oaRes.find((x) => x.status === 'rejected')?.reason?.message || '';
+  }
+
+  // Automatic Fallback 2: Server-side Google Gemini Image (using existing GEMINI_API_KEY on Vercel!)
+  if (geminiApiKey) {
+    const gmRes = await Promise.allSettled(
+      prompts.map((p) => generateViaGeminiImageServer(geminiApiKey, p, dims, refs))
+    );
+    const gmImages = gmRes.filter((x) => x.status === 'fulfilled').map((x) => x.value.dataUrl);
+    if (gmImages.length) {
+      const gmModel = gmRes.find((x) => x.status === 'fulfilled')?.value?.model || 'gemini-2.5-flash-image';
+      return res.status(200).json({
+        images: gmImages,
+        prompts,
+        reply,
+        productType,
+        provider: 'gemini',
+        model: gmModel,
+        fallbackUsed: true,
+        enhanced: Boolean(enhancedResult),
+        durationMs: Date.now() - startedAt,
+      });
+    }
+    fallbackErr = gmRes.find((x) => x.status === 'rejected')?.reason?.message || fallbackErr;
+  }
+
+  return res.status(isQuotaOrModelError(cfErrMsg) ? 429 : 502).json({
+    error: cfErrMsg,
+    fallbackError: fallbackErr ? String(fallbackErr).slice(0, 180) : undefined,
+    quotaExhausted: isQuotaOrModelError(cfErrMsg),
     prompts,
     reply,
-    productType,
-    provider: 'cloudflare',
-    model: activeModel,
-    fallbackUsed,
     enhanced: Boolean(enhancedResult),
-    durationMs: Date.now() - startedAt,
   });
 };

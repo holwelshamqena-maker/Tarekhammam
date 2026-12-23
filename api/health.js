@@ -41,18 +41,21 @@ module.exports = (req, res) => {
   const hasAccountId = Boolean((process.env.CF_ACCOUNT_ID || '').trim());
   const hasApiToken = Boolean((process.env.CF_API_TOKEN || '').trim());
   const hasGemini = Boolean((process.env.GEMINI_API_KEY || '').trim());
-  const ready = hasAccountId && hasApiToken;
+  const hasOpenAi = Boolean((process.env.OPENAI_API_KEY || '').trim());
+  const ready = (hasAccountId && hasApiToken) || hasOpenAi || hasGemini;
 
   res.status(200).json({
     ok: true,
     ready,
-    provider: 'cloudflare',
+    provider: hasOpenAi && (process.env.PRIMARY_PROVIDER || '').trim().toLowerCase() === 'openai' ? 'openai' : 'cloudflare',
     supportsEnhanceOnly: true,
     cloudflare: {
       accountId: hasAccountId,
       apiToken: hasApiToken,
     },
     gemini: hasGemini,
+    geminiImageFallback: hasGemini,
+    openai: hasOpenAi,
     model: DEFAULT_MODEL,
     models: MODELS,
   });
