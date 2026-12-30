@@ -407,6 +407,157 @@ async function generateViaOpenAiServer(apiKey, promptText, dims, refs, isEdit, p
   throw new Error('لم يُرجع OpenAI بيانات صورة صالحة');
 }
 
+function mapToOpenRouterAspectRatio(w, h) {
+  const target = Math.max(1, Number(w) || 1) / Math.max(1, Number(h) || 1);
+  const candidates = [
+    ['1:1', 1],
+    ['4:3', 4 / 3],
+    ['3:4', 3 / 4],
+    ['3:2', 3 / 2],
+    ['2:3', 2 / 3],
+    ['16:9', 16 / 9],
+    ['9:16', 9 / 16],
+    ['2:1', 2],
+    ['1:2', 0.5],
+    ['21:9', 21 / 9],
+    ['9:21', 9 / 21],
+  ];
+  let best = '1:1';
+  let bestDiff = Infinity;
+  for (const [label, ratio] of candidates) {
+    const diff = Math.abs(Math.log(target / ratio));
+    if (diff < bestDiff) {
+      bestDiff = diff;
+      best = label;
+    }
+  }
+  return best;
+}
+
+function friendlyOpenRouterError(status, msg) {
+  const m = String(msg || '').trim();
+  const detail = m ? ` [${m.slice(0, 140)}]` : '';
+  if (status === 401 || status === 403 || /invalid.*key|unauthorized|authentication/i.test(m)) {
+    return `مفتاح OpenRouter غير صحيح أو غير مفعّل — تأكد من OPENROUTER_API_KEY في Vercel.${detail}`;
+  }
+  if (status === 402 || /insufficient|credit|balance|afford|payment/i.test(m)) {
+    return `نفد رصيد OpenRouter — اشحن رصيدك من openrouter.ai/settings/credits للاستمرار.${detail}`;
+  }
+  if (status === 429 || /rate limit|too many|overloaded|capacity/i.test(m)) {
+    return `يوجد ضغط مؤقت على خادم OpenRouter — أعد المحاولة بعد ثوانٍ.${detail}`;
+  }
+  return `خطأ من OpenRouter (${status}): ${m.slice(0, 220) || 'تعذر توليد التصميم'}`;
+}
+
+async function generateViaOpenRouterServer(apiKey, promptText, dims, refs, opts = {}) {
+  const baseUrl = (process.env.OPENROUTER_BASE_URL || 'https://openrouter.ai/api/v1').trim().replace(/\/+$/, '');
+  const tier = opts.tier === 'pro' ? 'pro' : 'standard';
+  const primaryModel = tier === 'pro'
+    ? (process.env.OPENROUTER_PRO_MODEL || 'openai/gpt-image-2.6-sunburst').trim()
+    : (process.env.OPENROUTER_IMAGE_MODEL || 'openai/gpt-image-2.5-flare').trim();
+  const fallbackModel = (process.env.OPENROUTER_FALLBACK_MODEL || 'google/gemini-2.5-flash-image').trim();
+  const quality = tier === 'pro'
+    ? (process.env.OPENROUTER_PRO_QUALITY || 'high').trim()
+    : (process.env.OPENROUTER_IMAGE_QUALITY || 'medium').trim();
+
+  const modelsToTry = [primaryModel];
+  if (fallbackModel && fallbackModel !== primaryModel) {
+    modelsToTry.push(fallbackModel);
+  }
+
+  let lastErr = null;
+  for (const model of modelsToTry) {
+    const isGptImage = /^openai\/gpt-image/i.test(model);
+    const buildPayload = (includeMarkup) => {
+      const payload = {
+        model,
+        prompt: promptText.slice(0, 3800),
+        n: 1,
+      };
+      if (isGptImage) {
+        payload.size = `${dims.width}x${dims.height}`;
+        if (quality) payload.quality = quality;
+      } else {
+        payload.aspect_ratio = mapToOpenRouterAspectRatio(dims.width, dims.height);
+      }
+      if (refs && refs.length > 0) {
+        payload.input_references = refs.slice(0, 4).map((ref) => ({
+          type: 'image_url',
+          image_url: { url: `data:${ref.mime};base64,${ref.data}` },
+        }));
+        if (includeMarkup && opts.markupDataUrl && /gpt-image-2\.6/i.test(model)) {
+          payload.markup = {
+            type: 'image_url',
+            image_url: { url: opts.markupDataUrl },
+          };
+        }
+      }
+      return payload;
+    };
+
+    const sendReq = async (includeMarkup) => fetch(`${baseUrl}/images`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${apiKey}`,
+        'HTTP-Referer': 'https://holwelshamqena-maker.github.io/Tarekhammam/',
+        'X-Title': 'Matbaa Tarek Abohammam AI Studio',
+      },
+      body: JSON.stringify(buildPayload(includeMarkup)),
+      signal: AbortSignal.timeout(52000),
+    });
+
+    try {
+      const wantMarkup = Boolean(opts.markupDataUrl && refs && refs.length > 0 && /gpt-image-2\.6/i.test(model));
+      let r = await sendReq(wantMarkup);
+      let j = await r.json().catch(() => null);
+      if (!r.ok && wantMarkup && r.status === 400) {
+        r = await sendReq(false);
+        j = await r.json().catch(() => null);
+      }
+      if (!r.ok) {
+        const rawMsg = j?.error?.message || j?.message || `HTTP ${r.status}`;
+        const err = new Error(friendlyOpenRouterError(r.status, rawMsg));
+        err.httpStatus = r.status;
+        if (r.status === 401 || r.status === 402 || r.status === 403) {
+          err.terminal = true;
+          throw err;
+        }
+        lastErr = err;
+        continue;
+      }
+
+      const item = j?.data?.[0];
+      if (item?.b64_json) {
+        const mime = item.media_type || detectImageMime(item.b64_json);
+        return {
+          dataUrl: `data:${mime};base64,${item.b64_json}`,
+          model,
+          cost: typeof j?.usage?.cost === 'number' ? j.usage.cost : undefined,
+        };
+      }
+      if (item?.url) {
+        const imgResp = await fetch(item.url, { signal: AbortSignal.timeout(25000) });
+        if (imgResp.ok) {
+          const ab = await imgResp.arrayBuffer();
+          const ct = (imgResp.headers.get('content-type') || item.media_type || 'image/png').split(';')[0];
+          return {
+            dataUrl: `data:${ct};base64,${Buffer.from(ab).toString('base64')}`,
+            model,
+            cost: typeof j?.usage?.cost === 'number' ? j.usage.cost : undefined,
+          };
+        }
+      }
+      lastErr = new Error('لم يُرجع OpenRouter بيانات صورة صالحة');
+    } catch (e) {
+      if (e && e.terminal) throw e;
+      lastErr = e instanceof Error ? e : new Error(String(e));
+    }
+  }
+
+  throw lastErr || new Error('تعذر توليد التصميم عبر OpenRouter');
+}
+
 async function generateOne(accountId, token, modelId, promptText, dims, refs) {
   const url = `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(accountId)}/ai/run/${modelId}`;
   const seed = randomSeed();
@@ -540,12 +691,74 @@ module.exports = async (req, res) => {
   }
 
   const geminiApiKey = (process.env.GEMINI_API_KEY || '').trim();
+  const openrouterApiKey = (process.env.OPENROUTER_API_KEY || '').trim();
   const openaiApiKey = (process.env.OPENAI_API_KEY || '').trim();
   const accountId = (process.env.CF_ACCOUNT_ID || '').trim();
   const apiToken = (process.env.CF_API_TOKEN || '').trim();
+  const primaryPref = (process.env.PRIMARY_PROVIDER || '').trim().toLowerCase();
+  const requestedModel = String(body.model || '').trim().toLowerCase();
+  const isExplicitCf = requestedModel.startsWith('cf:') || ALLOWED_MODELS.has(requestedModel);
+  const requestedTier = (
+    String(body.tier || '').trim().toLowerCase() === 'pro' ||
+    requestedModel === 'openrouter:pro' ||
+    requestedModel === 'server:pro'
+  ) ? 'pro' : 'standard';
+  const parsedMarkup = parseDataUrl(body.markup);
+  const markupDataUrl = parsedMarkup ? `data:${parsedMarkup.mime};base64,${parsedMarkup.data}` : '';
+  const openrouterOpts = { tier: requestedTier, isEdit, preserveMode, markupDataUrl };
 
-  // Direct OpenAI server-side mode (when OPENAI_API_KEY is configured and chosen as primary or requested)
-  if (openaiApiKey && (String(body.model || '').toLowerCase() === 'openai' || (process.env.PRIMARY_PROVIDER || '').trim().toLowerCase() === 'openai')) {
+  let openrouterAttempted = false;
+  let openrouterErr = '';
+
+  // Priority 1: OpenRouter Unified Flagship Engine (GPT-Image 2.5 Flare / 2.6 Sunburst + Gemini fallback)
+  // Activates automatically as primary whenever OPENROUTER_API_KEY is set on Vercel!
+  const shouldUseOpenRouterPrimary = Boolean(openrouterApiKey) && (
+    requestedModel.startsWith('openrouter') ||
+    requestedModel.startsWith('server:') ||
+    requestedModel === 'auto' ||
+    (!isExplicitCf && primaryPref !== 'cloudflare' && primaryPref !== 'openai')
+  );
+
+  if (shouldUseOpenRouterPrimary) {
+    openrouterAttempted = true;
+    const orRes = await Promise.allSettled(
+      prompts.map((p) => generateViaOpenRouterServer(openrouterApiKey, p, dims, refs, openrouterOpts))
+    );
+    const orFulfilled = orRes.filter((x) => x.status === 'fulfilled');
+    const orImages = orFulfilled.map((x) => x.value.dataUrl);
+    if (orImages.length) {
+      const firstOk = orFulfilled[0].value;
+      const totalCost = orFulfilled.reduce((sum, x) => sum + (typeof x.value.cost === 'number' ? x.value.cost : 0), 0);
+      return res.status(200).json({
+        images: orImages,
+        prompts,
+        reply,
+        productType,
+        provider: 'openrouter',
+        model: firstOk.model || 'openai/gpt-image-2.5-flare',
+        tier: requestedTier,
+        costUsd: totalCost > 0 ? Number(totalCost.toFixed(4)) : undefined,
+        fallbackUsed: false,
+        enhanced: Boolean(enhancedResult),
+        durationMs: Date.now() - startedAt,
+      });
+    }
+    const firstRej = orRes.find((x) => x.status === 'rejected')?.reason;
+    openrouterErr = firstRej?.message || 'تعذر التوليد عبر OpenRouter';
+    // Surface invalid key / insufficient balance immediately instead of masking with free-tier errors
+    if (firstRej?.terminal) {
+      return res.status(firstRej.httpStatus === 402 ? 402 : 401).json({
+        error: openrouterErr,
+        provider: 'openrouter',
+        prompts,
+        reply,
+        enhanced: Boolean(enhancedResult),
+      });
+    }
+  }
+
+  // Priority 2: Direct OpenAI server-side mode (when OPENAI_API_KEY is configured and chosen as primary or requested)
+  if (openaiApiKey && (requestedModel === 'openai' || primaryPref === 'openai')) {
     const oaRes = await Promise.allSettled(
       prompts.map((p) => generateViaOpenAiServer(openaiApiKey, p, dims, refs, isEdit, preserveMode))
     );
@@ -566,7 +779,7 @@ module.exports = async (req, res) => {
     }
   }
 
-  let activeModel = resolveModel(body.model);
+  let activeModel = resolveModel(requestedModel.replace(/^cf:/, ''));
   let fallbackUsed = false;
   let results = [];
 
@@ -605,16 +818,41 @@ module.exports = async (req, res) => {
       productType,
       provider: 'cloudflare',
       model: activeModel,
-      fallbackUsed,
+      fallbackUsed: fallbackUsed || openrouterAttempted,
       enhanced: Boolean(enhancedResult),
       durationMs: Date.now() - startedAt,
     });
   }
 
-  const cfErrMsg = results.find((x) => x.status === 'rejected')?.reason?.message || 'خادم Cloudflare غير مهيأ حالياً.';
-  let fallbackErr = '';
+  const cfErrMsg = results.find((x) => x.status === 'rejected')?.reason?.message || openrouterErr || 'خادم التصميم غير مهيأ حالياً.';
+  let fallbackErr = openrouterErr || '';
 
-  // Automatic Fallback 1: Server-side OpenAI GPT-Image (when OPENAI_API_KEY is configured on Vercel)
+  // Automatic Fallback 1: OpenRouter (if configured and not already attempted above)
+  if (openrouterApiKey && !openrouterAttempted) {
+    const orRes = await Promise.allSettled(
+      prompts.map((p) => generateViaOpenRouterServer(openrouterApiKey, p, dims, refs, openrouterOpts))
+    );
+    const orFulfilled = orRes.filter((x) => x.status === 'fulfilled');
+    const orImages = orFulfilled.map((x) => x.value.dataUrl);
+    if (orImages.length) {
+      const firstOk = orFulfilled[0].value;
+      return res.status(200).json({
+        images: orImages,
+        prompts,
+        reply,
+        productType,
+        provider: 'openrouter',
+        model: firstOk.model || 'openai/gpt-image-2.5-flare',
+        tier: requestedTier,
+        fallbackUsed: true,
+        enhanced: Boolean(enhancedResult),
+        durationMs: Date.now() - startedAt,
+      });
+    }
+    fallbackErr = orRes.find((x) => x.status === 'rejected')?.reason?.message || fallbackErr;
+  }
+
+  // Automatic Fallback 2: Server-side OpenAI GPT-Image (when OPENAI_API_KEY is configured on Vercel)
   if (openaiApiKey) {
     const oaRes = await Promise.allSettled(
       prompts.map((p) => generateViaOpenAiServer(openaiApiKey, p, dims, refs, isEdit, preserveMode))
@@ -634,10 +872,10 @@ module.exports = async (req, res) => {
         durationMs: Date.now() - startedAt,
       });
     }
-    fallbackErr = oaRes.find((x) => x.status === 'rejected')?.reason?.message || '';
+    fallbackErr = oaRes.find((x) => x.status === 'rejected')?.reason?.message || fallbackErr;
   }
 
-  // Automatic Fallback 2: Server-side Google Gemini Image (using existing GEMINI_API_KEY on Vercel!)
+  // Automatic Fallback 3: Server-side Google Gemini Image (using existing GEMINI_API_KEY on Vercel!)
   if (geminiApiKey) {
     const gmRes = await Promise.allSettled(
       prompts.map((p) => generateViaGeminiImageServer(geminiApiKey, p, dims, refs))
@@ -661,8 +899,8 @@ module.exports = async (req, res) => {
   }
 
   return res.status(isQuotaOrModelError(cfErrMsg) ? 429 : 502).json({
-    error: cfErrMsg,
-    fallbackError: fallbackErr ? String(fallbackErr).slice(0, 180) : undefined,
+    error: openrouterErr || cfErrMsg,
+    fallbackError: fallbackErr && fallbackErr !== (openrouterErr || cfErrMsg) ? String(fallbackErr).slice(0, 180) : undefined,
     quotaExhausted: isQuotaOrModelError(cfErrMsg),
     prompts,
     reply,
