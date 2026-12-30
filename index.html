@@ -180,6 +180,15 @@ body{overflow:hidden}
   font:inherit;font-size:11.5px;font-weight:800;cursor:pointer;transition:all .14s;white-space:nowrap;
 }
 .archive-open-btn:hover{background:#fce7f1}
+.engine-badge{
+  display:inline-flex;align-items:center;gap:7px;padding:6px 13px;border-radius:999px;
+  border:1px solid #a7f3d0;background:var(--ok-soft);color:#065f46;
+  font-size:12.5px;font-weight:800;white-space:nowrap;user-select:none;
+}
+.engine-badge .eb-dot{
+  width:8px;height:8px;border-radius:50%;background:var(--ok);display:inline-block;flex-shrink:0;
+  box-shadow:0 0 0 3px rgba(5,150,105,.18);
+}
 .unlimited-pill{
   display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:999px;
   background:var(--ok-soft);color:var(--ok);font-size:11.5px;font-weight:700;white-space:nowrap;
@@ -740,14 +749,11 @@ body{overflow:hidden}
     <header class="topbar" id="topbar">
       <div class="top-right">
         <button type="button" class="icon-btn" id="openSidebarBtn" title="القائمة والأرشيف" aria-label="فتح القائمة">☰</button>
-        <div class="model-select-wrap">
-          <select id="modelSelect" class="model-select" aria-label="اختيار جودة التصميم">
-            <option value="server:standard" selected>✦ التصميم الذكي (سريع)</option>
-            <option value="server:pro">💎 جودة فائقة (Pro)</option>
-            <option value="local:instant" data-extra="1">⚡ محرك المطبعة الفوري (مجاني ∞)</option>
-            <option value="byok:custom" data-extra="1">🔑 مفتاح API خاص (من ⚙)</option>
-          </select>
+        <div class="engine-badge" id="engineBadge" title="محرك الذكاء الاصطناعي الاحترافي متصل ويعمل بلا حد يومي">
+          <i class="eb-dot"></i>
+          <span id="engineBadgeLabel">✦ المصمم الذكي AI</span>
         </div>
+        <input type="hidden" id="modelSelect" value="server:standard">
       </div>
       <div class="top-left">
         <button type="button" class="archive-open-btn" id="openArchiveBtn">
@@ -755,7 +761,6 @@ body{overflow:hidden}
           <span class="lbl">أرشيف المشروعات</span>
           <span id="topArchiveCount">(0)</span>
         </button>
-        <button type="button" class="unlimited-pill" id="openEngineModalBtn" style="border:1px solid #a7f3d0;cursor:pointer;font:inherit" title="إعدادات المحرك والمفاتيح لإزالة الحد اليومي"><i></i><span id="engineBtnIcon">⚙</span><span class="lbl" id="engineBtnLabel">المحرك والرصيد</span></button>
       </div>
     </header>
 
@@ -2159,7 +2164,8 @@ $$('#byokPresets .byok-preset-btn').forEach(btn => {
 $('#byokBaseUrl').addEventListener('input', highlightActiveByokPreset);
 $('#byokModel').addEventListener('input', highlightActiveByokPreset);
 
-$('#openEngineModalBtn').onclick = () => { syncByokModalInputs(); $('#engineModal').classList.add('open'); };
+const openEngineBtnEl = $('#openEngineModalBtn');
+if (openEngineBtnEl) openEngineBtnEl.onclick = () => { syncByokModalInputs(); $('#engineModal').classList.add('open'); };
 $('#closeEngineModal').onclick = () => $('#engineModal').classList.remove('open');
 $('#engineModal').onclick = e => { if (e.target === $('#engineModal')) $('#engineModal').classList.remove('open'); };
 
@@ -3908,31 +3914,17 @@ function applyServerHealth(info) {
   serverFlagshipReady = Boolean(info.flagshipReady || info.openrouter || info.openai);
   serverProvider = info.provider || 'cloudflare';
 
-  const hasLocalByok = Boolean(getByokConfig().apiKey);
   if (serverFlagshipReady) {
     document.body.dataset.flagship = '1';
-    // Simplify client topbar: show only the 2 clean GPT-Image quality tiers when server flagship is active!
-    if (!hasLocalByok) {
-      $$('#modelSelect option[data-extra="1"]').forEach(o => { o.hidden = true; });
-      if ($('#modelSelect').value !== 'server:pro') {
-        $('#modelSelect').value = 'server:standard';
-      }
-    }
-    const iconEl = $('#engineBtnIcon');
-    const lblEl = $('#engineBtnLabel');
-    if (iconEl) iconEl.textContent = '✦';
-    if (lblEl) lblEl.textContent = 'المحرك الاحترافي جاهز';
-    const btn = $('#openEngineModalBtn');
-    if (btn) btn.title = 'المحرك الاحترافي متصل ويعمل بلا حد يومي (اضغط للإعدادات المتقدمة)';
+    const lbl = $('#engineBadgeLabel');
+    if (lbl) lbl.textContent = '✦ المصمم الذكي AI • متصل';
   }
 }
 
 // =========================================================================
 // Startup: Exact Size UI + Dynamic Firebase Cloud Archive Init
 // =========================================================================
-if (getByokConfig().apiKey) {
-  $('#modelSelect').value = 'byok:custom';
-}
+$('#modelSelect').value = 'server:standard';
 updateSizeUI();
 renderThread();
 
