@@ -741,14 +741,11 @@ body{overflow:hidden}
       <div class="top-right">
         <button type="button" class="icon-btn" id="openSidebarBtn" title="القائمة والأرشيف" aria-label="فتح القائمة">☰</button>
         <div class="model-select-wrap">
-          <select id="modelSelect" class="model-select" aria-label="اختيار محرك التصميم">
-            <option value="cf:klein-4b" selected>Cloudflare مجاني (FLUX.2 4B • ~95/يوم)</option>
-            <option value="cf:schnell">Cloudflare الأوفر (FLUX.1 Schnell • ~170/يوم)</option>
-            <option value="cf:dev">Cloudflare احترافي (FLUX.2 Dev 32B)</option>
-            <option value="local:instant">محرك المطبعة الفوري (مجاني 100% بلا حد ∞)</option>
-            <option value="puter:gpt-image-2.6-flare">GPT Image ✦ (Puter • اقتصادي)</option>
-            <option value="puter:gemini-3.1-flash-image">Gemini 3.1 Flash (Puter • 1K)</option>
-            <option value="byok:custom">مفتاح API خاص (بلا حد — من ⚙)</option>
+          <select id="modelSelect" class="model-select" aria-label="اختيار جودة التصميم">
+            <option value="server:standard" selected>✦ التصميم الذكي (سريع)</option>
+            <option value="server:pro">💎 جودة فائقة (Pro)</option>
+            <option value="local:instant" data-extra="1">⚡ محرك المطبعة الفوري (مجاني ∞)</option>
+            <option value="byok:custom" data-extra="1">🔑 مفتاح API خاص (من ⚙)</option>
           </select>
         </div>
       </div>
@@ -758,7 +755,7 @@ body{overflow:hidden}
           <span class="lbl">أرشيف المشروعات</span>
           <span id="topArchiveCount">(0)</span>
         </button>
-        <button type="button" class="unlimited-pill" id="openEngineModalBtn" style="border:1px solid #a7f3d0;cursor:pointer;font:inherit" title="إعدادات المحرك والمفاتيح لإزالة الحد اليومي"><i></i><span>⚙</span><span class="lbl">المحرك والرصيد</span></button>
+        <button type="button" class="unlimited-pill" id="openEngineModalBtn" style="border:1px solid #a7f3d0;cursor:pointer;font:inherit" title="إعدادات المحرك والمفاتيح لإزالة الحد اليومي"><i></i><span id="engineBtnIcon">⚙</span><span class="lbl" id="engineBtnLabel">المحرك والرصيد</span></button>
       </div>
     </header>
 
@@ -964,44 +961,44 @@ service cloud.firestore {
     </div>
     <div class="modal-body" style="font-size:13px;line-height:1.7;color:var(--ink-2)">
       <div style="padding:10px 12px;border-radius:11px;background:var(--ok-soft);border:1px solid #a7f3d0;color:#065f46;margin-bottom:12px;font-size:12px">
-        <b>للتصميم بلا توقف بمستوى ChatGPT وشركات الدعاية (حوالي ~1.5 جنيه للتصميم):</b><br>
-        اختر أحد المحركات الجاهزة أدناه بضغطة واحدة، ثم الصق مفتاح الـ API الخاص بك من
-        <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="color:#065f46;font-weight:700;text-decoration:underline">Google AI Studio</a>
-        أو
-        <a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener" style="color:#065f46;font-weight:700;text-decoration:underline">OpenAI Platform</a>
+        <b>للتصميم بلا توقف بمستوى ChatGPT وشركات الدعاية (~1 جنيه للتصميم):</b><br>
+        اختر <b>OpenRouter</b> أدناه (أسهل شحن وأقوى محركات OpenAI و Google في مفتاح واحد)، ثم الصق مفتاحك من
+        <a href="https://openrouter.ai/settings/keys" target="_blank" rel="noopener" style="color:#065f46;font-weight:700;text-decoration:underline">OpenRouter Keys</a>
+        (أو من
+        <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="color:#065f46;font-weight:700;text-decoration:underline">Google AI Studio</a>)
         واضغط «اختبار المفتاح» ثم «حفظ».
       </div>
 
       <div class="byok-presets" id="byokPresets">
+        <button type="button" class="byok-preset-btn" data-url="https://openrouter.ai/api/v1" data-model="openai/gpt-image-2.5-flare">
+          <strong>✦ OpenRouter • GPT-Image 2.5</strong>
+          <span>الأوفر وجودة ChatGPT • سريع جداً (~$0.015/صورة)</span>
+        </button>
+        <button type="button" class="byok-preset-btn" data-url="https://openrouter.ai/api/v1" data-model="openai/gpt-image-2.6-sunburst">
+          <strong>💎 OpenRouter • GPT-Image 2.6 Pro</strong>
+          <span>أعلى دقة وتعديل احترافي داخل التصميم</span>
+        </button>
         <button type="button" class="byok-preset-btn" data-url="https://generativelanguage.googleapis.com/v1beta" data-model="gemini-2.5-flash-image">
           <strong>✨ Google Gemini Image</strong>
-          <span>الأسرع للتفعيل • خط عربي ممتاز • ~$0.03/صورة</span>
-        </button>
-        <button type="button" class="byok-preset-btn" data-url="https://generativelanguage.googleapis.com/v1beta" data-model="gemini-nano-banana-3">
-          <strong>🚀 Gemini Nano Banana 3</strong>
-          <span>أحدث موديل جوجل • أعلى دقة وتفاصيل إعلانية</span>
-        </button>
-        <button type="button" class="byok-preset-btn" data-url="https://api.openai.com/v1" data-model="gpt-image-2.6-sunburst">
-          <strong>🎨 OpenAI GPT-Image 2.6</strong>
-          <span>نفس محرك ChatGPT • أدق تعديل داخل التصميم</span>
+          <span>خط عربي ممتاز • مفتاح Google مباشر</span>
         </button>
         <button type="button" class="byok-preset-btn" data-url="https://api.openai.com/v1" data-model="gpt-image-2.5-flare">
-          <strong>⚡ OpenAI GPT-Image 2.5 Flare</strong>
-          <span>سريع جداً وموفر للشغل اليومي (من $0.005)</span>
+          <strong>⚡ OpenAI Direct GPT-Image</strong>
+          <span>اتصال مباشر بحساب OpenAI Platform</span>
         </button>
       </div>
 
       <div class="cfg-field">
         <label for="byokBaseUrl">رابط الخادم (يُملأ تلقائياً عند اختيار المحرك أعلاه)</label>
-        <input id="byokBaseUrl" type="url" dir="ltr" placeholder="https://api.openai.com/v1" value="https://api.openai.com/v1">
+        <input id="byokBaseUrl" type="url" dir="ltr" placeholder="https://openrouter.ai/api/v1" value="https://openrouter.ai/api/v1">
       </div>
       <div class="cfg-field">
         <label for="byokApiKey">مفتاح الـ API الخاص (يُحفظ على جهازك فقط في المتصفح)</label>
-        <input id="byokApiKey" type="password" dir="ltr" placeholder="AIza... (جوجل) أو sk-... (OpenAI)">
+        <input id="byokApiKey" type="password" dir="ltr" placeholder="sk-or-v1-... (OpenRouter) أو AIza... (جوجل) أو sk-...">
       </div>
       <div class="cfg-field">
         <label for="byokModel">اسم الموديل (يدعم التعديل داخل التصميم نفسه)</label>
-        <input id="byokModel" type="text" dir="ltr" placeholder="gpt-image-2.6-sunburst أو gemini-2.5-flash-image" value="gpt-image-2.6-sunburst">
+        <input id="byokModel" type="text" dir="ltr" placeholder="openai/gpt-image-2.5-flare" value="openai/gpt-image-2.5-flare">
       </div>
       <div id="byokTestResult" class="byok-test-res" role="status" aria-live="polite"></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
@@ -1198,6 +1195,11 @@ const PRODUCTS = {
 };
 
 const MODEL_NAMES = {
+  'server:standard': 'محرك التصميم الذكي (GPT-Image)',
+  'server:pro': 'محرك التصميم الفائق Pro',
+  'openai/gpt-image-2.5-flare': 'GPT-Image 2.5 Flare (OpenRouter)',
+  'openai/gpt-image-2.6-sunburst': 'GPT-Image 2.6 Pro (OpenRouter)',
+  'google/gemini-2.5-flash-image': 'Gemini 2.5 Flash Image (OpenRouter)',
   'cf:klein-4b': 'Cloudflare مجاني (FLUX.2 4B)',
   'cf:schnell': 'Cloudflare الأوفر (FLUX.1 Schnell)',
   'cf:dev': 'Cloudflare احترافي (FLUX.2 Dev)',
@@ -1208,6 +1210,8 @@ const MODEL_NAMES = {
   'puter:gpt-image-2.6-flare': 'GPT Image 2.6 (Puter)',
   'puter:gemini-3.1-flash-image': 'Gemini 3.1 Flash (Puter)',
   'gpt-image-2.6-flare': 'GPT Image 2.6',
+  'gpt-image-2.5-flare': 'GPT-Image 2.5 Flare',
+  'gpt-image-2.6-sunburst': 'GPT-Image 2.6 Pro',
   'gemini-3.1-flash-image': 'Gemini 3.1 Flash',
   'local:instant': 'محرك المطبعة الفوري (مجاني ∞)',
   'byok:custom': 'مفتاح API خاص',
@@ -1222,17 +1226,18 @@ const STYLE_DIRECTIONS = {
 };
 
 const BYOK_STORAGE_KEY = 'tarek_print_byok_v1';
-const DEFAULT_BYOK_MODEL = 'gpt-image-2.6-sunburst';
+const DEFAULT_BYOK_URL = 'https://openrouter.ai/api/v1';
+const DEFAULT_BYOK_MODEL = 'openai/gpt-image-2.5-flare';
 function getByokConfig() {
   try {
     const raw = localStorage.getItem(BYOK_STORAGE_KEY);
-    if (!raw) return { baseUrl: 'https://api.openai.com/v1', apiKey: '', model: DEFAULT_BYOK_MODEL };
+    if (!raw) return { baseUrl: DEFAULT_BYOK_URL, apiKey: '', model: DEFAULT_BYOK_MODEL };
     const parsed = JSON.parse(raw);
-    const baseUrl = (parsed.baseUrl || 'https://api.openai.com/v1').replace(/\/+$/, '');
+    const baseUrl = (parsed.baseUrl || DEFAULT_BYOK_URL).replace(/\/+$/, '');
     let model = String(parsed.model || DEFAULT_BYOK_MODEL).trim();
     // Auto-migrate retired OpenAI gpt-image-1 / 1.5 when pointing to official api.openai.com
     if (/api\.openai\.com/i.test(baseUrl) && /^gpt-image-1(?:\.5|-mini)?$/i.test(model)) {
-      model = DEFAULT_BYOK_MODEL;
+      model = 'gpt-image-2.5-flare';
     }
     return {
       baseUrl,
@@ -1240,7 +1245,7 @@ function getByokConfig() {
       model,
     };
   } catch {
-    return { baseUrl: 'https://api.openai.com/v1', apiKey: '', model: DEFAULT_BYOK_MODEL };
+    return { baseUrl: DEFAULT_BYOK_URL, apiKey: '', model: DEFAULT_BYOK_MODEL };
   }
 }
 
@@ -1263,6 +1268,8 @@ let sidebarFilter = 'all';
 let modalFilter = 'all';
 let activeLightbox = null;
 let serverHasGemini = false;
+let serverFlagshipReady = false;
+let serverProvider = 'cloudflare';
 let cloudState = { state: 'syncing', label: 'جاري الاتصال بـ Firebase…' };
 let dbModule = null;
 let toastTimer;
@@ -2158,12 +2165,12 @@ $('#engineModal').onclick = e => { if (e.target === $('#engineModal')) $('#engin
 
 $('#testByokBtn').onclick = async () => {
   const cfg = {
-    baseUrl: ($('#byokBaseUrl').value || 'https://api.openai.com/v1').trim().replace(/\/+$/, ''),
+    baseUrl: ($('#byokBaseUrl').value || DEFAULT_BYOK_URL).trim().replace(/\/+$/, ''),
     apiKey: ($('#byokApiKey').value || '').trim(),
     model: ($('#byokModel').value || DEFAULT_BYOK_MODEL).trim(),
   };
   if (!cfg.apiKey) {
-    setByokTestStatus('err', 'أدخل مفتاح الـ API أولاً (AIza... لجوجل أو sk-... لـ OpenAI).');
+    setByokTestStatus('err', 'أدخل مفتاح الـ API أولاً (sk-or-v1-... لـ OpenRouter أو AIza... لجوجل أو sk-... لـ OpenAI).');
     $('#byokApiKey').focus();
     return;
   }
@@ -2171,7 +2178,19 @@ $('#testByokBtn').onclick = async () => {
   btn.disabled = true;
   setByokTestStatus('info', 'جاري التحقق من المفتاح والاتصال بالخادم…');
   try {
-    if (isGeminiByokConfig(cfg)) {
+    if (isOpenRouterByokConfig(cfg)) {
+      const r = await fetch('https://openrouter.ai/api/v1/key', {
+        headers: { Authorization: `Bearer ${cfg.apiKey}` },
+        signal: AbortSignal.timeout(10000),
+      });
+      const j = await r.json().catch(() => null);
+      if (!r.ok) {
+        throw new Error(j?.error?.message || `فشل التحقق من OpenRouter (${r.status})`);
+      }
+      const rem = j?.data?.limit_remaining;
+      const balTxt = typeof rem === 'number' ? ` (الرصيد المتاح: $${rem.toFixed(2)})` : '';
+      setByokTestStatus('ok', `✓ مفتاح OpenRouter شغال 100%${balTxt}! اضغط «حفظ الإعدادات والتفعيل» وابدأ التصميم فوراً.`);
+    } else if (isGeminiByokConfig(cfg)) {
       const base = /generativelanguage\.googleapis\.com/i.test(cfg.baseUrl)
         ? cfg.baseUrl
         : 'https://generativelanguage.googleapis.com/v1beta';
@@ -2210,20 +2229,27 @@ $('#testByokBtn').onclick = async () => {
 
 $('#saveByokBtn').onclick = () => {
   const cfg = {
-    baseUrl: ($('#byokBaseUrl').value || 'https://api.openai.com/v1').trim().replace(/\/+$/, ''),
+    baseUrl: ($('#byokBaseUrl').value || DEFAULT_BYOK_URL).trim().replace(/\/+$/, ''),
     apiKey: ($('#byokApiKey').value || '').trim(),
     model: ($('#byokModel').value || DEFAULT_BYOK_MODEL).trim(),
   };
   localStorage.setItem(BYOK_STORAGE_KEY, JSON.stringify(cfg));
-  if (cfg.apiKey) $('#modelSelect').value = 'byok:custom';
+  if (cfg.apiKey) {
+    const opt = $('#modelSelect option[value="byok:custom"]');
+    if (opt) opt.hidden = false;
+    $('#modelSelect').value = 'byok:custom';
+  }
   $('#engineModal').classList.remove('open');
   toast(cfg.apiKey ? `تم تفعيل ${cfg.model} بلا حد يومي ✦` : 'تم حفظ الإعدادات');
 };
 $('#clearByokBtn').onclick = () => {
   localStorage.removeItem(BYOK_STORAGE_KEY);
   syncByokModalInputs();
-  if ($('#modelSelect').value === 'byok:custom') $('#modelSelect').value = 'cf:klein-4b';
-  toast('تم مسح المفتاح الخاص والعودة لمحرك Cloudflare المجاني');
+  if ($('#modelSelect').value === 'byok:custom') $('#modelSelect').value = 'server:standard';
+  if (serverFlagshipReady) {
+    $$('#modelSelect option[data-extra="1"]').forEach(o => { o.hidden = true; });
+  }
+  toast('تم مسح المفتاح الخاص والعودة لمحرك المطبعة الرئيسي');
 };
 
 function renderAttachBar() {
@@ -2537,7 +2563,7 @@ $('#aieSubmitBtn').onclick = () => {
   };
 
   if ($('#modelSelect').value === 'local:instant') {
-    $('#modelSelect').value = getByokConfig().apiKey ? 'byok:custom' : 'cf:klein-4b';
+    $('#modelSelect').value = getByokConfig().apiKey ? 'byok:custom' : 'server:standard';
   }
 
   closeAiEditModal();
@@ -3018,28 +3044,48 @@ async function normalizeToDataUrl(imgEl) {
   } catch { return src; }
 }
 
-async function shrinkRefForCloudflare(dataUrl) {
+async function shrinkRefForServer(dataUrl, maxDim = 1024) {
   return new Promise((resolve) => {
     const im = new Image();
     im.onload = () => {
-      const maxDim = 480;
       const scale = Math.min(1, maxDim / Math.max(im.width, im.height));
       const c = document.createElement('canvas');
       c.width = Math.max(16, Math.round(im.width * scale));
       c.height = Math.max(16, Math.round(im.height * scale));
       c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
-      resolve(c.toDataURL('image/jpeg', 0.88));
+      resolve({ dataUrl: c.toDataURL('image/jpeg', 0.9), width: c.width, height: c.height });
     };
-    im.onerror = () => resolve(dataUrl);
+    im.onerror = () => resolve({ dataUrl, width: 0, height: 0 });
     im.src = dataUrl;
   });
 }
 
-async function generateViaCloudflareServer(userText, product, spec, count, isEdit, inputImages, cfModelKey, editOptions = null) {
+function buildTransparentMarkupDataUrl(maskCanvas, targetW, targetH) {
+  if (!maskCanvas || !targetW || !targetH) return '';
+  try {
+    const out = document.createElement('canvas');
+    out.width = targetW;
+    out.height = targetH;
+    const ctx = out.getContext('2d');
+    ctx.drawImage(maskCanvas, 0, 0, targetW, targetH);
+    return out.toDataURL('image/png');
+  } catch {
+    return '';
+  }
+}
+
+async function generateViaServer(userText, product, spec, count, isEdit, inputImages, serverModelKey, editOptions = null) {
   const m = computeExportMetrics(spec);
-  const shrunkRefs = [];
+  const isPro = serverModelKey === 'server:pro' || serverModelKey === 'openrouter:pro';
+  const refMaxDim = serverFlagshipReady || serverModelKey.startsWith('server:') ? 1024 : 480;
+  const shrunkItems = [];
   for (const r of (inputImages || []).slice(0, 4)) {
-    shrunkRefs.push(await shrinkRefForCloudflare(r));
+    shrunkItems.push(await shrinkRefForServer(r, refMaxDim));
+  }
+  const shrunkRefs = shrunkItems.map(x => x.dataUrl);
+  let markup = '';
+  if (isPro && editOptions?.maskCanvas && shrunkItems[0]?.width && shrunkItems[0]?.height) {
+    markup = buildTransparentMarkupDataUrl(editOptions.maskCanvas, shrunkItems[0].width, shrunkItems[0].height);
   }
   const historySummary = currentChat.messages
     .slice(-6)
@@ -3063,26 +3109,133 @@ async function generateViaCloudflareServer(userText, product, spec, count, isEdi
       styleKey: selectedStyle,
       historySummary,
       references: shrunkRefs,
-      model: cfModelKey || 'klein-4b',
+      markup: markup || undefined,
+      model: serverModelKey || 'server:standard',
+      tier: isPro ? 'pro' : 'standard',
     }),
   });
   const raw = await res.text();
   let data;
   try { data = JSON.parse(raw); } catch {
-    throw new Error('تعذر قراءة رد خادم Cloudflare على Vercel.');
+    throw new Error('تعذر قراءة رد خادم التصميم على Vercel.');
   }
   if (!res.ok || data.error || !Array.isArray(data.images) || !data.images.length) {
-    const err = new Error(data.error || 'تعذر التوليد عبر خادم Cloudflare.');
+    const err = new Error(data.error || 'تعذر التوليد عبر خادم التصميم.');
     err.quotaExhausted = Boolean(data.quotaExhausted || res.status === 429);
     throw err;
   }
-  return { images: data.images, usedModel: data.model || `cf:${cfModelKey}`, reply: data.reply || '' };
+  return { images: data.images, usedModel: data.model || serverModelKey, reply: data.reply || '' };
+}
+
+function isOpenRouterByokConfig(cfg) {
+  return /openrouter\.ai/i.test(cfg.baseUrl || '') || /^sk-or-/i.test(cfg.apiKey || '');
 }
 
 function isGeminiByokConfig(cfg) {
+  if (isOpenRouterByokConfig(cfg)) return false;
   return /generativelanguage\.googleapis\.com/i.test(cfg.baseUrl || '') ||
     /^AIza/i.test(cfg.apiKey || '') ||
     /^gemini-/i.test(cfg.model || '');
+}
+
+function computeOpenRouterPixelSize(spec) {
+  const m = computeExportMetrics(spec);
+  const ratio = Math.min(3, Math.max(1 / 3, m.pxW / Math.max(1, m.pxH)));
+  const area = 1024 * 1024;
+  let pxW = Math.round(Math.sqrt(area * ratio) / 32) * 32;
+  let pxH = Math.round(Math.sqrt(area / ratio) / 32) * 32;
+  pxW = Math.min(1536, Math.max(512, pxW));
+  pxH = Math.min(1536, Math.max(512, pxH));
+  return `${pxW}x${pxH}`;
+}
+
+function mapClientAspectRatio(spec) {
+  const m = computeExportMetrics(spec);
+  const target = m.pxW / Math.max(1, m.pxH);
+  const opts = [['1:1', 1], ['4:3', 4 / 3], ['3:4', 3 / 4], ['3:2', 1.5], ['2:3', 2 / 3], ['16:9', 16 / 9], ['9:16', 9 / 16], ['2:1', 2], ['1:2', 0.5], ['21:9', 21 / 9], ['9:21', 9 / 21]];
+  let best = '1:1', bestDiff = Infinity;
+  for (const [label, r] of opts) {
+    const d = Math.abs(Math.log(target / r));
+    if (d < bestDiff) { bestDiff = d; best = label; }
+  }
+  return best;
+}
+
+async function generateViaOpenRouterByok(cfg, prompts, spec, inputImages, editOptions) {
+  const base = (cfg.baseUrl || DEFAULT_BYOK_URL).replace(/\/+$/, '');
+  const model = cfg.model || DEFAULT_BYOK_MODEL;
+  const isGptImage = /^openai\/gpt-image/i.test(model);
+  const sizeStr = computeOpenRouterPixelSize(spec);
+  const aspectRatio = mapClientAspectRatio(spec);
+
+  const preparedRefs = [];
+  for (const src of (inputImages || []).slice(0, 4)) {
+    preparedRefs.push(await shrinkRefForServer(src, 1024));
+  }
+  const markupDataUrl = (editOptions?.maskCanvas && /gpt-image-2\.6/i.test(model) && preparedRefs[0]?.width)
+    ? buildTransparentMarkupDataUrl(editOptions.maskCanvas, preparedRefs[0].width, preparedRefs[0].height)
+    : '';
+
+  const jobs = prompts.map(async (p) => {
+    const buildBody = (withMarkup) => {
+      const payload = { model, prompt: p.slice(0, 3800), n: 1 };
+      if (isGptImage) {
+        payload.size = sizeStr;
+        payload.quality = /2\.6|sunburst/i.test(model) ? 'high' : 'medium';
+      } else {
+        payload.aspect_ratio = aspectRatio;
+      }
+      if (preparedRefs.length) {
+        payload.input_references = preparedRefs.map(ref => ({
+          type: 'image_url',
+          image_url: { url: ref.dataUrl },
+        }));
+        if (withMarkup && markupDataUrl) {
+          payload.markup = { type: 'image_url', image_url: { url: markupDataUrl } };
+        }
+      }
+      return payload;
+    };
+
+    const send = (withMarkup) => fetch(`${base}/images`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${cfg.apiKey}`,
+        'HTTP-Referer': location.href,
+        'X-Title': 'Matbaa Tarek Abohammam AI Studio',
+      },
+      body: JSON.stringify(buildBody(withMarkup)),
+    });
+
+    let r = await send(Boolean(markupDataUrl));
+    let j = await r.json().catch(() => null);
+    if (!r.ok && markupDataUrl && r.status === 400) {
+      r = await send(false);
+      j = await r.json().catch(() => null);
+    }
+    if (!r.ok) {
+      throw new Error(j?.error?.message || `خطأ من OpenRouter (${r.status})`);
+    }
+    const item = j?.data?.[0];
+    if (item?.b64_json) {
+      return `data:${item.media_type || 'image/png'};base64,${item.b64_json}`;
+    }
+    if (item?.url) {
+      const fakeImg = new Image();
+      fakeImg.crossOrigin = 'anonymous';
+      fakeImg.src = item.url;
+      return await normalizeToDataUrl(fakeImg);
+    }
+    throw new Error('لم يُرجع OpenRouter بيانات صورة صالحة.');
+  });
+
+  const settled = await Promise.allSettled(jobs);
+  const images = settled.filter(s => s.status === 'fulfilled').map(s => s.value);
+  if (!images.length) {
+    throw settled.find(s => s.status === 'rejected')?.reason || new Error('تعذر التوليد عبر OpenRouter');
+  }
+  return { images, usedModel: model };
 }
 
 async function prepareImagePngForEdit(src, maxDim = 1536) {
@@ -3156,7 +3309,12 @@ async function generateViaGeminiByok(cfg, prompts, inputImages, editOptions) {
 async function generateViaByok(prompts, spec, inputImages = [], isEdit = false, editOptions = null) {
   const cfg = getByokConfig();
   if (!cfg.apiKey) {
-    throw new Error('لم تُضف مفتاح API خاص بعد — اضغط زر «⚙ المحرك والرصيد» في الأعلى لإدخال مفتاحك أو اختر خادم Cloudflare المجاني.');
+    throw new Error('لم تُضف مفتاح API خاص بعد — اضغط زر «⚙ المحرك والرصيد» في الأعلى لإدخال مفتاحك.');
+  }
+
+  // Native OpenRouter unified image generation & editing
+  if (isOpenRouterByokConfig(cfg)) {
+    return await generateViaOpenRouterByok(cfg, prompts, spec, inputImages, editOptions);
   }
 
   // Native Google Gemini image generation / in-design editing
@@ -3576,7 +3734,7 @@ async function generateDesignsWithFailover(userText, product, spec, count, isEdi
     return await generateInstantPrintLayouts(userText, product, spec, count, inputImages);
   }
 
-  // 1) Direct BYOK Custom API (Unlimited commercial volume + True In-Design /images/edits & Gemini editing!)
+  // 1) Direct BYOK Custom API (Unlimited commercial volume + True In-Design editing via OpenRouter / OpenAI / Gemini)
   if (selectedKey === 'byok:custom') {
     const { prompts, reply } = await craftPrintArtDirection(
       userText, product, spec, count, isEdit, inputImages, editOptions, true
@@ -3590,14 +3748,18 @@ async function generateDesignsWithFailover(userText, product, spec, count, isEdi
     return { ...res, reply };
   }
 
-  // 2) Direct Cloudflare Workers AI (Free ~95-170/day, supports FLUX.2 image-to-image in-design editing)
-  if (selectedKey.startsWith('cf:')) {
-    const cfKey = selectedKey.slice(3);
-    setLiveLoadText(isEdit ? 'جاري تعديل التصميم نفسه عبر خادم Cloudflare AI…' : 'جاري التوليد مجاناً عبر خادم Cloudflare Workers AI…');
+  // 2) Flagship Unified Server Engine (OpenRouter GPT-Image 2.5 Flare / 2.6 Pro + automatic server fallbacks)
+  if (selectedKey.startsWith('server:') || selectedKey.startsWith('cf:')) {
+    const isPro = selectedKey === 'server:pro';
+    setLiveLoadText(
+      isEdit
+        ? (isPro ? 'جاري تنفيذ التعديل بدقة Pro داخل التصميم نفسه…' : 'جاري تنفيذ التعديل داخل التصميم نفسه عبر محرك الذكاء الاصطناعي…')
+        : (isPro ? 'جاري تصميم جودة فائقة Pro بالمقاس المضبوط…' : 'جاري التوليد عبر محرك التصميم الذكي…')
+    );
     try {
-      return await generateViaCloudflareServer(userText, product, spec, count, isEdit, inputImages, cfKey, editOptions);
-    } catch (cfErr) {
-      // If user configured a BYOK key, automatically continue on BYOK!
+      return await generateViaServer(userText, product, spec, count, isEdit, inputImages, selectedKey, editOptions);
+    } catch (srvErr) {
+      // If user configured a BYOK key locally, automatically continue on BYOK!
       if (getByokConfig().apiKey) {
         setLiveLoadText('تحويل تلقائي إلى مفتاح الـ API الخاص لتنفيذ التصميم…');
         const { prompts, reply } = await craftPrintArtDirection(
@@ -3606,37 +3768,14 @@ async function generateDesignsWithFailover(userText, product, spec, count, isEdi
         const byokRes = await generateViaByok(prompts, spec, inputImages, isEdit, editOptions);
         return { ...byokRes, reply };
       }
-      // Never secretly slap a black bar on an edit request! Give a clear, honest actionable message.
       throw new Error(
-        `${cfErr.message || 'تعذر الاتصال بخادم Cloudflare AI.'} يمكنك إدخال مفتاح API خاص من «⚙ المحرك والرصيد» للتعديل داخل التصميم بلا حد يومي، أو اختيار «محرك المطبعة الفوري» من القائمة العلوية.`
+        srvErr.message || 'تعذر الاتصال بخادم التصميم — حاول مرة أخرى بعد ثوانٍ.'
       );
     }
   }
 
-  // 3) Puter AI (Budget mode) -> falls back to BYOK or Cloudflare on Low Balance
-  const puterModel = selectedKey.replace(/^puter:/, '');
-  const { prompts, reply } = await craftPrintArtDirection(
-    userText, product, spec, count, isEdit, inputImages, editOptions, false
-  );
-  setLiveLoadText(isEdit ? 'جاري تعديل التصميم نفسه عبر Puter AI…' : 'جاري التوليد عبر Puter AI (الوضع الاقتصادي)…');
-  try {
-    const res = await generateViaPuterBudget(prompts, spec, puterModel, inputImages);
-    return { ...res, reply };
-  } catch (pErr) {
-    const msg = String(pErr?.message || '');
-    if (pErr.lowBalance || /balance|credit|funding|402|upgrade|insufficient/i.test(msg)) {
-      if (getByokConfig().apiKey) {
-        setLiveLoadText('نفد رصيد Puter — تحويل تلقائي إلى مفتاح الـ API الخاص…');
-        $('#modelSelect').value = 'byok:custom';
-        const byokRes = await generateViaByok(prompts, spec, inputImages, isEdit, editOptions);
-        return { ...byokRes, reply };
-      }
-      setLiveLoadText('نفد رصيد Puter — جاري التحويل تلقائياً إلى خادم Cloudflare المجاني…');
-      $('#modelSelect').value = 'cf:klein-4b';
-      return await generateViaCloudflareServer(userText, product, spec, count, isEdit, inputImages, 'klein-4b', editOptions);
-    }
-    throw pErr;
-  }
+  // 3) Fallback to server standard for any legacy option
+  return await generateViaServer(userText, product, spec, count, isEdit, inputImages, 'server:standard', editOptions);
 }
 
 async function handleSend(customOverride = null) {
@@ -3763,6 +3902,31 @@ function regenerateFromPrompt(userMsg) {
   });
 }
 
+function applyServerHealth(info) {
+  if (!info || typeof info !== 'object') return;
+  serverHasGemini = Boolean(info.gemini && info.supportsEnhanceOnly);
+  serverFlagshipReady = Boolean(info.flagshipReady || info.openrouter || info.openai);
+  serverProvider = info.provider || 'cloudflare';
+
+  const hasLocalByok = Boolean(getByokConfig().apiKey);
+  if (serverFlagshipReady) {
+    document.body.dataset.flagship = '1';
+    // Simplify client topbar: show only the 2 clean GPT-Image quality tiers when server flagship is active!
+    if (!hasLocalByok) {
+      $$('#modelSelect option[data-extra="1"]').forEach(o => { o.hidden = true; });
+      if ($('#modelSelect').value !== 'server:pro') {
+        $('#modelSelect').value = 'server:standard';
+      }
+    }
+    const iconEl = $('#engineBtnIcon');
+    const lblEl = $('#engineBtnLabel');
+    if (iconEl) iconEl.textContent = '✦';
+    if (lblEl) lblEl.textContent = 'المحرك الاحترافي جاهز';
+    const btn = $('#openEngineModalBtn');
+    if (btn) btn.title = 'المحرك الاحترافي متصل ويعمل بلا حد يومي (اضغط للإعدادات المتقدمة)';
+  }
+}
+
 // =========================================================================
 // Startup: Exact Size UI + Dynamic Firebase Cloud Archive Init
 // =========================================================================
@@ -3792,7 +3956,7 @@ renderThread();
 
   fetch(API_BASE + '/api/health')
     .then(r => r.json())
-    .then(info => { serverHasGemini = Boolean(info && info.gemini && info.supportsEnhanceOnly); })
+    .then(applyServerHealth)
     .catch(() => {});
 })();
 </script>

@@ -42,13 +42,27 @@ module.exports = (req, res) => {
   const hasApiToken = Boolean((process.env.CF_API_TOKEN || '').trim());
   const hasGemini = Boolean((process.env.GEMINI_API_KEY || '').trim());
   const hasOpenAi = Boolean((process.env.OPENAI_API_KEY || '').trim());
-  const ready = (hasAccountId && hasApiToken) || hasOpenAi || hasGemini;
+  const hasOpenRouter = Boolean((process.env.OPENROUTER_API_KEY || '').trim());
+  const primaryPref = (process.env.PRIMARY_PROVIDER || '').trim().toLowerCase();
+
+  let provider = 'cloudflare';
+  if (hasOpenRouter && primaryPref !== 'cloudflare' && primaryPref !== 'openai') {
+    provider = 'openrouter';
+  } else if (hasOpenAi && (primaryPref === 'openai' || (!hasAccountId && !hasApiToken))) {
+    provider = 'openai';
+  }
+
+  const ready = hasOpenRouter || hasOpenAi || (hasAccountId && hasApiToken) || hasGemini;
 
   res.status(200).json({
     ok: true,
     ready,
-    provider: hasOpenAi && (process.env.PRIMARY_PROVIDER || '').trim().toLowerCase() === 'openai' ? 'openai' : 'cloudflare',
+    provider,
+    flagshipReady: hasOpenRouter || hasOpenAi,
     supportsEnhanceOnly: true,
+    openrouter: hasOpenRouter,
+    openrouterModel: (process.env.OPENROUTER_IMAGE_MODEL || 'openai/gpt-image-2.5-flare').trim(),
+    openrouterProModel: (process.env.OPENROUTER_PRO_MODEL || 'openai/gpt-image-2.6-sunburst').trim(),
     cloudflare: {
       accountId: hasAccountId,
       apiToken: hasApiToken,
