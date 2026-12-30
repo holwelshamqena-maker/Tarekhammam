@@ -180,6 +180,15 @@ body{overflow:hidden}
   font:inherit;font-size:11.5px;font-weight:800;cursor:pointer;transition:all .14s;white-space:nowrap;
 }
 .archive-open-btn:hover{background:#fce7f1}
+.engine-badge{
+  display:inline-flex;align-items:center;gap:7px;padding:6px 13px;border-radius:999px;
+  border:1px solid #a7f3d0;background:var(--ok-soft);color:#065f46;
+  font-size:12.5px;font-weight:800;white-space:nowrap;user-select:none;
+}
+.engine-badge .eb-dot{
+  width:8px;height:8px;border-radius:50%;background:var(--ok);display:inline-block;flex-shrink:0;
+  box-shadow:0 0 0 3px rgba(5,150,105,.18);
+}
 .unlimited-pill{
   display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:999px;
   background:var(--ok-soft);color:var(--ok);font-size:11.5px;font-weight:700;white-space:nowrap;
@@ -315,11 +324,22 @@ body{overflow:hidden}
 .attach-chip button{border:0;background:transparent;color:inherit;font-size:15px;cursor:pointer;line-height:1;padding:0 2px}
 
 .composer-box{
+  position:relative;
   display:flex;align-items:flex-end;gap:8px;padding:8px 10px;
   border:1.5px solid var(--line-strong);border-radius:var(--radius-xl);background:#fff;
-  box-shadow:var(--shadow-composer);transition:border-color .15s,box-shadow .15s;
+  box-shadow:var(--shadow-composer);transition:border-color .15s,box-shadow .15s,background .15s;
 }
 .composer-box:focus-within{border-color:var(--brand);box-shadow:0 8px 30px rgba(159,18,82,.11)}
+.composer-box.drag-over{
+  border:2px dashed var(--brand);background:var(--brand-soft);
+  box-shadow:0 0 0 4px rgba(159,18,82,.14);
+}
+.drop-overlay{
+  position:absolute;inset:0;border-radius:inherit;background:rgba(253,242,248,.94);
+  color:var(--brand);font-size:13.5px;font-weight:800;
+  display:none;align-items:center;justify-content:center;gap:8px;pointer-events:none;z-index:5;
+}
+.composer-box.drag-over .drop-overlay{display:flex}
 .attach-btn{
   width:38px;height:38px;border-radius:50%;border:0;background:var(--surface);color:var(--ink);
   font-size:20px;cursor:pointer;display:grid;place-items:center;flex-shrink:0;transition:background .15s;
@@ -740,14 +760,11 @@ body{overflow:hidden}
     <header class="topbar" id="topbar">
       <div class="top-right">
         <button type="button" class="icon-btn" id="openSidebarBtn" title="القائمة والأرشيف" aria-label="فتح القائمة">☰</button>
-        <div class="model-select-wrap">
-          <select id="modelSelect" class="model-select" aria-label="اختيار جودة التصميم">
-            <option value="server:standard" selected>✦ التصميم الذكي (سريع)</option>
-            <option value="server:pro">💎 جودة فائقة (Pro)</option>
-            <option value="local:instant" data-extra="1">⚡ محرك المطبعة الفوري (مجاني ∞)</option>
-            <option value="byok:custom" data-extra="1">🔑 مفتاح API خاص (من ⚙)</option>
-          </select>
+        <div class="engine-badge" id="engineBadge" title="محرك الذكاء الاصطناعي الاحترافي متصل ويعمل بلا حد يومي">
+          <i class="eb-dot"></i>
+          <span id="engineBadgeLabel">✦ المصمم الذكي AI</span>
         </div>
+        <input type="hidden" id="modelSelect" value="server:standard">
       </div>
       <div class="top-left">
         <button type="button" class="archive-open-btn" id="openArchiveBtn">
@@ -755,7 +772,6 @@ body{overflow:hidden}
           <span class="lbl">أرشيف المشروعات</span>
           <span id="topArchiveCount">(0)</span>
         </button>
-        <button type="button" class="unlimited-pill" id="openEngineModalBtn" style="border:1px solid #a7f3d0;cursor:pointer;font:inherit" title="إعدادات المحرك والمفاتيح لإزالة الحد اليومي"><i></i><span id="engineBtnIcon">⚙</span><span class="lbl" id="engineBtnLabel">المحرك والرصيد</span></button>
       </div>
     </header>
 
@@ -855,11 +871,12 @@ body{overflow:hidden}
 
         <div class="attach-bar hidden" id="attachBar"></div>
 
-        <div class="composer-box">
-          <button type="button" class="attach-btn" id="attachBtn" title="إرفاق شعار العميل أو صورة منتج" aria-label="إرفاق صورة">+</button>
+        <div class="composer-box" id="composerBox">
+          <div class="drop-overlay">📥 أفلت الصورة هنا لإرفاقها في التصميم</div>
+          <button type="button" class="attach-btn" id="attachBtn" title="إرفاق شعار العميل أو صورة منتج (أو اسحب الصورة هنا)" aria-label="إرفاق صورة">+</button>
           <input id="fileInput" type="file" accept="image/*" multiple class="hidden">
-          <textarea id="promptInput" class="prompt-input" rows="1" placeholder="اكتب وصف التصميم المطلوب هنا…"></textarea>
-          <button type="button" class="send-btn" id="sendBtn" title="إرسال للتصميم" aria-label="إرسال">↑</button>
+          <textarea id="promptInput" class="prompt-input" rows="1" placeholder="اكتب وصف التصميم المطلوب هنا… (Enter لسطر جديد • اسحب صورة لإرفاقها)"></textarea>
+          <button type="button" class="send-btn" id="sendBtn" title="إرسال للتصميم (Ctrl+Enter)" aria-label="إرسال">↑</button>
         </div>
 
         <div class="quick-bar">
@@ -2056,11 +2073,15 @@ $$('.count-opt').forEach(b => {
 const promptInput = $('#promptInput');
 function autoGrowInput() {
   promptInput.style.height = 'auto';
-  promptInput.style.height = Math.min(170, Math.max(38, promptInput.scrollHeight)) + 'px';
+  promptInput.style.height = Math.min(200, Math.max(38, promptInput.scrollHeight)) + 'px';
 }
 promptInput.addEventListener('input', autoGrowInput);
 promptInput.addEventListener('keydown', e => {
-  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSend(); }
+  // Enter inserts a new line naturally; Ctrl+Enter / Cmd+Enter (or ↑ button) submits!
+  if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+    e.preventDefault();
+    handleSend();
+  }
 });
 $('#sendBtn').onclick = () => handleSend();
 
@@ -2100,18 +2121,86 @@ function readImageAsDataUrl(file, maxDim = 1024) {
   });
 }
 
-$('#attachBtn').onclick = () => $('#fileInput').click();
-$('#fileInput').onchange = async e => {
-  const files = [...(e.target.files || [])];
+async function attachImageFiles(rawFiles) {
+  const files = [...(rawFiles || [])].filter(f => f && (!f.type || f.type.startsWith('image/')));
   if (!files.length) return;
   const remain = Math.max(0, 4 - attachedImages.length);
-  if (!remain) { toast('يمكن إرفاق 4 صور كحد أقصى'); e.target.value = ''; return; }
+  if (!remain) { toast('يمكن إرفاق 4 صور كحد أقصى'); return; }
   try {
-    for (const f of files.slice(0, remain)) attachedImages.push(await readImageAsDataUrl(f, 1024));
+    let added = 0;
+    for (const f of files.slice(0, remain)) {
+      attachedImages.push(await readImageAsDataUrl(f, 1024));
+      added++;
+    }
     renderAttachBar();
-  } catch (err) { toast(err.message); }
-  finally { e.target.value = ''; }
+    if (added > 0) toast(added === 1 ? 'تم إرفاق الصورة في خانة الكتابة ✦' : `تم إرفاق ${added} صور بنجاح ✦`);
+  } catch (err) { toast(err.message || 'تعذر إرفاق الصورة'); }
+}
+
+$('#attachBtn').onclick = () => $('#fileInput').click();
+$('#fileInput').onchange = async e => {
+  try {
+    await attachImageFiles(e.target.files);
+  } finally {
+    e.target.value = '';
+  }
 };
+
+// Drag & Drop images directly into the composer box (and prevent accidental browser file navigation)
+{
+  const composerArea = $('.composer-area');
+  const composerBox = $('#composerBox');
+  let dragDepth = 0;
+  const hasFiles = e => Array.from(e.dataTransfer?.types || []).includes('Files');
+
+  window.addEventListener('dragover', e => {
+    if (hasFiles(e)) e.preventDefault();
+  });
+  window.addEventListener('drop', e => {
+    if (hasFiles(e)) e.preventDefault();
+  });
+
+  if (composerArea && composerBox) {
+    composerArea.addEventListener('dragenter', e => {
+      if (!hasFiles(e)) return;
+      e.preventDefault();
+      dragDepth++;
+      composerBox.classList.add('drag-over');
+    });
+    composerArea.addEventListener('dragover', e => {
+      if (!hasFiles(e)) return;
+      e.preventDefault();
+      if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
+      composerBox.classList.add('drag-over');
+    });
+    composerArea.addEventListener('dragleave', e => {
+      if (!hasFiles(e)) return;
+      dragDepth = Math.max(0, dragDepth - 1);
+      if (dragDepth === 0) composerBox.classList.remove('drag-over');
+    });
+    composerArea.addEventListener('drop', async e => {
+      if (!hasFiles(e)) return;
+      e.preventDefault();
+      dragDepth = 0;
+      composerBox.classList.remove('drag-over');
+      await attachImageFiles(e.dataTransfer?.files);
+      promptInput.focus();
+    });
+  }
+
+  // Also support pasting screenshots/images with Ctrl+V directly inside the prompt box!
+  promptInput.addEventListener('paste', async e => {
+    const items = [...(e.clipboardData?.items || [])];
+    const imgFiles = items
+      .filter(it => it.kind === 'file' && it.type.startsWith('image/'))
+      .map(it => it.getAsFile())
+      .filter(Boolean);
+    if (imgFiles.length) {
+      e.preventDefault();
+      await attachImageFiles(imgFiles);
+    }
+  });
+}
 
 function setEditTarget(src, product, spec) {
   editTarget = { src, product: product || selectedProduct, spec: spec ? { ...spec } : { ...currentSpec } };
@@ -2159,7 +2248,8 @@ $$('#byokPresets .byok-preset-btn').forEach(btn => {
 $('#byokBaseUrl').addEventListener('input', highlightActiveByokPreset);
 $('#byokModel').addEventListener('input', highlightActiveByokPreset);
 
-$('#openEngineModalBtn').onclick = () => { syncByokModalInputs(); $('#engineModal').classList.add('open'); };
+const openEngineBtnEl = $('#openEngineModalBtn');
+if (openEngineBtnEl) openEngineBtnEl.onclick = () => { syncByokModalInputs(); $('#engineModal').classList.add('open'); };
 $('#closeEngineModal').onclick = () => $('#engineModal').classList.remove('open');
 $('#engineModal').onclick = e => { if (e.target === $('#engineModal')) $('#engineModal').classList.remove('open'); };
 
@@ -3908,31 +3998,17 @@ function applyServerHealth(info) {
   serverFlagshipReady = Boolean(info.flagshipReady || info.openrouter || info.openai);
   serverProvider = info.provider || 'cloudflare';
 
-  const hasLocalByok = Boolean(getByokConfig().apiKey);
   if (serverFlagshipReady) {
     document.body.dataset.flagship = '1';
-    // Simplify client topbar: show only the 2 clean GPT-Image quality tiers when server flagship is active!
-    if (!hasLocalByok) {
-      $$('#modelSelect option[data-extra="1"]').forEach(o => { o.hidden = true; });
-      if ($('#modelSelect').value !== 'server:pro') {
-        $('#modelSelect').value = 'server:standard';
-      }
-    }
-    const iconEl = $('#engineBtnIcon');
-    const lblEl = $('#engineBtnLabel');
-    if (iconEl) iconEl.textContent = '✦';
-    if (lblEl) lblEl.textContent = 'المحرك الاحترافي جاهز';
-    const btn = $('#openEngineModalBtn');
-    if (btn) btn.title = 'المحرك الاحترافي متصل ويعمل بلا حد يومي (اضغط للإعدادات المتقدمة)';
+    const lbl = $('#engineBadgeLabel');
+    if (lbl) lbl.textContent = '✦ المصمم الذكي AI • متصل';
   }
 }
 
 // =========================================================================
 // Startup: Exact Size UI + Dynamic Firebase Cloud Archive Init
 // =========================================================================
-if (getByokConfig().apiKey) {
-  $('#modelSelect').value = 'byok:custom';
-}
+$('#modelSelect').value = 'server:standard';
 updateSizeUI();
 renderThread();
 
