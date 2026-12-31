@@ -61,8 +61,9 @@ module.exports = (req, res) => {
     flagshipReady: hasOpenRouter || hasOpenAi,
     supportsEnhanceOnly: true,
     openrouter: hasOpenRouter,
-    openrouterModel: (process.env.OPENROUTER_IMAGE_MODEL || 'openai/gpt-image-2.5-flare').trim(),
+    openrouterModel: (process.env.OPENROUTER_IMAGE_MODEL || 'openai/gpt-image-2.6-sunburst').trim(),
     openrouterProModel: (process.env.OPENROUTER_PRO_MODEL || 'openai/gpt-image-2.6-sunburst').trim(),
+    openrouterFallbackModel: (process.env.OPENROUTER_FALLBACK_MODEL || 'google/gemini-nano-banana-3').trim(),
     cloudflare: {
       accountId: hasAccountId,
       apiToken: hasApiToken,

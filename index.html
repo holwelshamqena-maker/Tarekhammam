@@ -8,7 +8,7 @@
 <meta name="description" content="منصة مطبعة طارق أبوهمام (م / إسلام أبوهمام) لتصميم اليافطات والكروت الشخصية وروشتات الأطباء والفولدرات والبروشورات بالذكاء الاصطناعي بمقاسات طباعة مضبوطة وحفظ سحابي للمشروعات القديمة.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=Cairo:wght@400;500;600;700;800&family=Changa:wght@600;700;800&family=Tajawal:wght@500;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=Aref+Ruqaa:wght@700&family=Cairo:wght@400;600;700;800;900&family=Changa:wght@600;700;800&family=Lalezar&family=Marhey:wght@600;700&family=Reem+Kufi:wght@600;700&family=Tajawal:wght@500;700;800&display=swap" rel="stylesheet">
 <script src="https://js.puter.com/v2/" defer></script>
 <style>
 :root{
@@ -1106,10 +1106,13 @@ service cloud.firestore {
           <option value="center">وسط التصميم</option>
         </select>
         <select id="lbeFont" class="lbe-select" title="الخط العربي">
-          <option value="Cairo" selected>خط Cairo</option>
-          <option value="Tajawal">خط Tajawal</option>
-          <option value="Changa">خط Changa</option>
-          <option value="Amiri">خط Amiri</option>
+          <option value="Cairo" selected>خط Cairo Black العريض</option>
+          <option value="Lalezar">خط Lalezar الإعلاني الضخم</option>
+          <option value="Changa">خط Changa الهندسي العريض</option>
+          <option value="Reem Kufi">خط Reem Kufi الكوفي الحديث</option>
+          <option value="Marhey">خط Marhey الإعلاني العصري</option>
+          <option value="Aref Ruqaa">خط Aref Ruqaa الرقعة الفخم</option>
+          <option value="Tajawal">خط Tajawal الحديث</option>
         </select>
       </div>
       <div class="lbe-row">
@@ -1615,7 +1618,8 @@ async function renderExactPrintCanvas(src, spec, fit = 'cover', targetCanvas = n
 
     ctx.save();
     ctx.direction = 'rtl';
-    ctx.font = `800 ${fontSize}px '${fontFamily}', Cairo, Arial, sans-serif`;
+    const fontWeight = fontFamily === 'Lalezar' ? '400' : '900';
+    ctx.font = `${fontWeight} ${fontSize}px '${fontFamily}', Cairo, Arial, sans-serif`;
     const lines = wrapCanvasText(ctx, stamp.text.trim(), maxTextW);
     const maxLineW = Math.max(...lines.map(l => ctx.measureText(l).width), fontSize * 2);
     const blockH = lines.length * lineH + padY * 2;
@@ -1654,14 +1658,19 @@ async function renderExactPrintCanvas(src, spec, fit = 'cover', targetCanvas = n
     ctx.fillStyle = stamp.color || '#ffffff';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    if (!bgFill || stamp.bg === 'none') {
-      ctx.shadowColor = 'rgba(0,0,0,0.78)';
-      ctx.shadowBlur = Math.round(fontSize * 0.28);
+    const noBar = !bgFill || stamp.bg === 'none';
+    if (noBar) {
+      ctx.shadowColor = 'rgba(0,0,0,0.82)';
+      ctx.shadowBlur = Math.round(fontSize * 0.24);
       ctx.shadowOffsetY = Math.round(fontSize * 0.08);
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = Math.max(4, Math.round(fontSize * 0.14));
+      ctx.strokeStyle = stamp.color === '#0f172a' ? 'rgba(255,255,255,0.92)' : 'rgba(10,14,23,0.92)';
     }
     const centerX = bx + blockW / 2;
     let cy = by + padY + lineH / 2;
     for (const line of lines) {
+      if (noBar) ctx.strokeText(line, centerX, cy);
       ctx.fillText(line, centerX, cy);
       cy += lineH;
     }
@@ -3174,7 +3183,7 @@ async function generateViaServer(userText, product, spec, count, isEdit, inputIm
   }
   const shrunkRefs = shrunkItems.map(x => x.dataUrl);
   let markup = '';
-  if (isPro && editOptions?.maskCanvas && shrunkItems[0]?.width && shrunkItems[0]?.height) {
+  if (editOptions?.maskCanvas && shrunkItems[0]?.width && shrunkItems[0]?.height) {
     markup = buildTransparentMarkupDataUrl(editOptions.maskCanvas, shrunkItems[0].width, shrunkItems[0].height);
   }
   const historySummary = currentChat.messages
