@@ -39,35 +39,68 @@ const GEMINI_TEXT_MODELS = [
   'gemini-3.5-flash-lite',
 ].filter(Boolean);
 
+const FONT_STYLE_DIRECTIONS = {
+  'mateen-hacen': 'EXACT ARABIC PHOTOSHOP FONT STYLE — AL-MATEEN (الخط المتين) & HACEN FAMILY (خطوط الهاكن: Hacen Promoter / Hacen Tunisia / Hacen Liner): Ultra-thick, heavy, chunky Egyptian Photoshop flex-banner & street-sign Arabic display lettering with super-bold uniform heavy strokes, sharp crisp geometric corners, solid bold letterforms, and maximum billboard legibility, styled with authentic Photoshop 3D Bevel & Emboss, metallic/glossy gradient fill, thick contrasting dark outer stroke, and deep drop shadow.',
+  'noto-kufi': 'EXACT ARABIC PHOTOSHOP FONT STYLE — NOTO KUFI ARABIC BLACK / BOLD (خط نوتو كوفي عربي): Ultra-clean, thick modern geometric Kufi Arabic display typography with crisp straight rectangular strokes, strong horizontal baseline alignment, balanced square dots, razor-sharp modern terminals, and heavy ExtraBold/Black weight (800-900) — sleek Cairo/Dubai executive Photoshop branding with crisp emboss & shadow.',
+  'sultan-bold': 'EXACT ARABIC PHOTOSHOP FONT STYLE — SULTAN BOLD (خط سلطان بولد): Authoritative, thick, bold commercial Arabic print & corporate headline typography with strong confident heavy stroke weight, smooth graceful curves, refined modern-classic terminals, and commanding executive clarity — styled in Adobe Photoshop with crisp glossy highlights, subtle 3D bevel, and high-contrast stroke.',
+  'thuluth-ornate': 'EXACT ARABIC PHOTOSHOP FONT STYLE — ORNATE ROYAL ARABIC THULUTH CALLIGRAPHY (خط الثلث المزخرف بالتشكيل): Masterpiece interlocking royal Arabic Thuluth calligraphy with thick majestic calligraphic strokes, graceful sweeping curves, authentic decorative Arabic tashkeel/diacritics & refined calligraphic ornaments (تشكيل وزخارف خط الثلث), sculpted in 3D 24K brushed gold-foil Adobe Photoshop Layer Styles with dramatic specular shine, thick dark contour rim, and deep drop shadow.',
+  'dg-3asomy': 'EXACT ARABIC PHOTOSHOP FONT STYLE — DG 3ASOMY (خط عصومي DG 3asomy): Trendy, super-chunky, thick rounded-modern Egyptian commercial & shopfront Photoshop display lettering with plump heavy letterforms, smooth curved playful terminals, bold contemporary character, and punchy 3D glossy Photoshop sticker/bevel effects with thick double outline stroke and vibrant drop shadow.',
+  'hanimation': 'EXACT ARABIC PHOTOSHOP FONT STYLE — HANIMATION ARABIC (خط هانيميشن عربي Hanimation Arabic): Bold, dynamic, ultra-modern stylized Egyptian advertising & brochure Photoshop display lettering with thick expressive strokes, crisp angular-curved contemporary flair, energetic commercial rhythm, and glossy 3D Photoshop gradient + heavy outer stroke + luminous glow.',
+};
+
+const PHOTOSHOP_TYPOGRAPHY_LOCK_COMMERCIAL = [
+  'ADOBE PHOTOSHOP MODERN ARABIC TYPOGRAPHY MANDATE:',
+  'STRICTLY FORBIDDEN: NEVER use thin, skinny, fragile, spindly, outdated traditional Naskh, or plain unstyled computer Arial/Times Arabic fonts!',
+  'Apply authentic high-end Adobe Photoshop PSD Layer Styles to the main Arabic headline: sculpted 3D bevel & emboss depth, glossy metallic gold/chrome or luminous gradient fill, thick contrasting outer stroke/outline, crisp specular shine, and rich grounded drop shadow so the headline commands instant billboard attention.',
+  'Organize secondary services, taglines, addresses, and phone numbers in sleek modern rounded glass/metallic pill badges or structured agency ribbon bars with clean vector icons (WhatsApp/phone/location) — never raw plain thin text floating on an empty background.',
+  'Maintain elite Cairo/Dubai advertising agency Photoshop compositing: volumetric studio spotlights, dramatic depth separation, subtle lens flares/bokeh, dynamic sweeping graphic curves, and ultra-sharp photorealistic commercial imagery. Strictly flat 2D full-bleed press-ready artwork filling 100% edge-to-edge (ZERO 3D wall/desk/table mockup perspective).',
+].join(' ');
+
+const PHOTOSHOP_TYPOGRAPHY_LOCK_RX = [
+  'ADOBE PHOTOSHOP MODERN MEDICAL TYPOGRAPHY MANDATE:',
+  'Render the doctor name in thick, authoritative MODERN ARABIC DISPLAY TYPOGRAPHY (NEVER thin outdated computer Naskh fonts), with crisp clean hierarchy in the top header and neat structured clinic footer bar, while keeping the central ~65% prescription area pure bright unobstructed white with a crisp "Rx" mark and ultra-faint medical watermark.',
+].join(' ');
+
+function enforcePhotoshopTypography(promptStr, input) {
+  const base = String(promptStr || '').trim();
+  if (!base) return base;
+  const fontDirective = FONT_STYLE_DIRECTIONS[input.fontStyle] || FONT_STYLE_DIRECTIONS['mateen-hacen'];
+  if (input.isEdit) {
+    return `${base} ${fontDirective} Match or elevate any added/edited Arabic text to thick, bold modern Adobe Photoshop commercial Arabic display lettering (NEVER thin plain system Arabic fonts).`;
+  }
+  const lock = input.productType === 'rx' ? PHOTOSHOP_TYPOGRAPHY_LOCK_RX : PHOTOSHOP_TYPOGRAPHY_LOCK_COMMERCIAL;
+  return `${base} ${fontDirective} ${lock}`;
+}
+
 const PRODUCT_DIRECTIONS = {
   sign: {
     name: 'يافطة / بنر واجهة للطباعة',
-    guide: 'Wide-format commercial shopfront sign / flex banner artwork (flat print-ready graphic design, NOT a 3D wall mockup photo). High-visibility bold Arabic commercial display typography readable from a distance, sculpted lighting accents, vibrant high-contrast agency layout, crisp product/service imagery, generous safe outer mounting margins so nothing is cropped when printed.',
+    guide: 'Flagship wide-format Egyptian/Gulf Adobe Photoshop commercial shopfront sign & flex banner artwork (flat 2D full-bleed print file, NOT a 3D wall mockup). Massive, ultra-thick glossy 3D beveled modern Arabic display headline taking commanding center-right/center prominence, rich multi-layered Photoshop background with volumetric studio lighting, dynamic sweeping ribbons, photorealistic rim-lit commercial hero visuals seamlessly blended, sleek high-contrast service pill badges and bold phone/WhatsApp strip, with generous safe outer mounting margins.',
   },
   card: {
     name: 'كارت شخصي للطباعة',
-    guide: 'Flat print-ready luxury commercial business card graphic design (NOT a 3D perspective mockup on a desk — full-bleed flat 2D print file ready to send straight to press). Executive grid layout, refined geometric/metallic graphic accents, prominent brand/person name and title, crisp structured contact block (phone, WhatsApp, address icons), generous safe inner trim margins away from all four cut edges.',
+    guide: 'Flat 2D full-bleed press-ready luxury Adobe Photoshop executive business card graphic design (NOT a 3D perspective desk mockup). Bold heavy modern geometric Arabic brand/person name (Cairo Black / metallic embossed Photoshop foil style), sleek architectural diagonal curves or luxury gold-line framing, rich textured matte/gradient backdrop, crisp icon-paired contact block (phone, WhatsApp, address), generous safe inner trim margins.',
   },
   rx: {
     name: 'روشتة طبيب للطباعة',
-    guide: 'Flat 2D print-ready professional Egyptian/Arab medical doctor prescription pad (روشتة طبيب) layout — NOT a 3D mockup. Refined medical header banner at the top with doctor name, specialty, qualifications, and clean modern medical emblem; a LARGE, CLEAN, BRIGHT WHITE unobstructed writable center area (~65% of page height) with a crisp "R/" or "Rx" symbol at the upper-left/right and only an ultra-faint subtle medical watermark in the center so the doctor can write prescriptions clearly; and a neat structured clinic footer bar at the very bottom with address, working hours, and booking phone numbers.',
+    guide: 'Flat 2D print-ready professional Egyptian/Arab medical doctor prescription pad (روشتة طبيب) designed in Adobe Photoshop — NOT a 3D mockup. Sleek sculpted medical wave header banner at the top featuring thick modern bold Arabic typography (Cairo Black/ExtraBold) for the doctor name, specialty, qualifications, and crisp modern medical emblem; a LARGE, CLEAN, BRIGHT PURE WHITE unobstructed writable center area (~65% of page height) with a sharp "Rx" mark and ultra-faint medical watermark; and a polished structured clinic footer strip at the bottom with address, hours, and booking phones.',
   },
   folder: {
     name: 'فولدر شركات للطباعة',
-    guide: 'Flat 2D print-ready corporate presentation folder graphic design (NOT a 3D angled photo mockup — full-bleed flat print artwork). Authoritative modern agency cover identity with sleek diagonal architectural shapes, subtle brand color accents, balanced focal visual or abstract geometric luxury pattern, prominent company name and logo zone, clean contact footer, and safe trim/fold margins.',
+    guide: 'Flat 2D full-bleed press-ready corporate presentation folder cover crafted in Adobe Photoshop (NOT a 3D angled mockup). Authoritative modern agency geometry with layered diagonal glass/metallic sweeping panels, ultra-bold modern Arabic company typography with subtle 3D emboss/foil sheen, striking hero focal visual or luxury abstract architectural lighting, structured bottom contact bar, and safe trim/fold margins.',
   },
   brochure: {
     name: 'بروشور إعلاني للطباعة',
-    guide: 'Flat 2D print-ready commercial advertising brochure / promotional flyer graphic design (NOT a 3D folded paper mockup — full-bleed flat press artwork). High-converting agency layout with bold Arabic hero headline, visually organized service/product feature blocks, appetizing or realistic product visuals integrated cleanly with modern graphic shapes, eye-catching offer/discount callout badge, and crisp bottom contact strip with safe print margins.',
+    guide: 'Flat 2D full-bleed press-ready high-converting Adobe Photoshop advertising brochure / promotional flyer (NOT a 3D folded paper mockup). Explosive agency hierarchy: massive thick glossy 3D modern Arabic hero headline, sleek framed showcase cards with appetizing/photorealistic studio-lit products, eye-catching 3D ribbon/starburst discount offer badge, dynamic light accents, and bold bottom delivery/contact bar with safe print margins.',
   },
 };
 
 const STYLE_DIRECTIONS = {
-  'agency-3d': 'Flagship Egyptian & Gulf advertising agency commercial style: sculpted glossy 3D beveled metallic/gold Arabic headline typography with crisp outer glow and dark drop shadow, dramatic cinematic rim lighting, subtle neon/energy circuit or bokeh trails, photorealistic commercial product photography blended cleanly into a rich deep gradient backdrop, high-contrast pill badges for services and phone numbers.',
-  'luxury-gold': 'Ultra-luxury VIP executive print style: deep matte obsidian, royal emerald, or rich burgundy velvet background, embossed brushed 24k gold foil Arabic calligraphy/typography, fine geometric gold hairline frame accents, refined studio spotlighting, timeless prestige branding.',
-  'medical-clean': 'Clean authoritative medical & clinical print style: crisp bright white, serene turquoise, and deep navy accents, modern hygienic visual hierarchy, refined medical emblem and subtle light watermark, high-readability Arabic typography built for patient trust.',
-  'promo-bold': 'High-converting retail offer & discount campaign style: punchy energetic red, amber gold, and royal blue contrast, dynamic starburst or ribbon discount badges, bold ultra-legible Arabic headline and price callouts, irresistible commercial retail impact.',
-  'minimal-modern': 'Sleek modern corporate flat-vector style: clean architectural grids, refined dual-tone gradients, contemporary bold sans-serif Arabic typography, balanced negative space, crisp agency precision.',
+  'agency-3d': 'Flagship Cairo & Dubai advertising agency Adobe Photoshop 3D commercial style: massive chunky 3D beveled metallic gold/chrome & luminous white Arabic display lettering with thick dark outer stroke, specular gloss highlights, and deep drop shadow (Cairo Black / Changa ExtraBold / modern heavy advertising calligraphy — ZERO thin fonts), dramatic volumetric rim lighting, glowing sweeping ribbons, subtle bokeh sparks, photorealistic commercial photography composited cleanly over a rich deep luxury gradient backdrop, sleek pill badges for services and phone numbers.',
+  'luxury-gold': 'Ultra-luxury VIP executive Adobe Photoshop foil print style: rich matte obsidian, royal emerald, or deep burgundy velvet/marble texture backdrop, thick heavy embossed brushed 24K gold-foil modern Arabic display lettering with realistic bevel sheen and soft shadow (NEVER skinny thin fonts), fine geometric metallic gold hairline accents, dramatic studio spotlighting, unmistakable prestige.',
+  'medical-clean': 'Modern authoritative clinical Adobe Photoshop print style: crisp bright white, serene teal/turquoise, and deep royal navy sweeping waves, thick heavy modern geometric Arabic sans-serif typography (Cairo Black 900 — bold, crisp, zero thin spindly letters), sleek glassy medical emblems, hygienic trustworthy hierarchy.',
+  'promo-bold': 'Explosive high-converting retail campaign Adobe Photoshop style: ultra-thick chunky 3D impact Arabic lettering (Lalezar / Cairo Black heavy commercial display style) with bold double outline stroke & 3D extrusion, vibrant punchy crimson red, golden amber, and royal navy contrast, glossy 3D starburst/ribbon price & discount callout badges, dynamic energy lighting, maximum retail stopping power.',
+  'minimal-modern': 'Contemporary high-end corporate Adobe Photoshop flat-agency style: ultra-bold modern geometric Kufi & Cairo Black 900 Arabic display typography (thick confident weight, NEVER thin weak letters), sleek Swiss architectural grid blocks, refined smooth dual-tone luxury gradients, clean vector icons, balanced negative space.',
 };
 
 function resolveModel(requested) {
@@ -140,31 +173,31 @@ function buildPrintBannerFallback(input) {
       ? `TARGET EDIT AREA ON THE DESIGN: Apply the modification specifically inside ${input.regionHint}, keeping everything outside that region intact.`
       : '';
     const preserveLine = strict
-      ? 'STRICT IN-DESIGN PRESERVATION: Keep 95%+ of the attached original design identical (exact same background, lighting, colors, product photos, logo, layout, and all other untouched Arabic text). Integrate the requested change natively into the existing design style (matching its typography, glow, stroke, metallic gradient, and layout harmony — NEVER paste an ugly plain black rectangle bar over the artwork!).'
+      ? 'STRICT IN-DESIGN PRESERVATION: Keep 95%+ of the attached original design identical (exact same background, lighting, colors, product photos, logo, layout, and all other untouched Arabic text). Integrate the requested change natively into the existing design style (matching its heavy Photoshop typography, bevel, glow, stroke, metallic gradient, and layout harmony — NEVER paste an ugly plain black rectangle bar over the artwork!).'
       : 'BALANCED IN-DESIGN EDIT: Keep the core brand identity, color palette, visuals, and existing text of the attached design while cleanly adjusting layout spacing to integrate the requested edit naturally inside the artwork.';
-    return Array.from({ length: input.count }, (_, i) => [
+    return Array.from({ length: input.count }, (_, i) => enforcePhotoshopTypography([
       `Seamlessly edit the attached flat 2D print-ready Arabic ${prod.name} (${sizeNote}) directly inside the existing design according to this exact client instruction: "${input.prompt}".`,
       regionLine,
       preserveLine,
       'Keep it strictly a flat full-bleed print-ready graphic file (NO 3D mockup angle, NO table/background scene).',
-      'Render every Arabic word, name, specialty, price, or phone number VERBATIM with 100% accurate, bold, cleanly connected right-to-left Arabic commercial typography matching the design.',
+      'Render every Arabic word, name, specialty, price, or phone number VERBATIM with 100% accurate, ultra-bold, cleanly connected right-to-left modern Photoshop Arabic commercial typography matching the design.',
       i > 0 ? 'Offer a slightly cleaner typographic placement while preserving the exact same original design.' : '',
-    ].filter(Boolean).join(' '));
+    ].filter(Boolean).join(' '), input));
   }
 
   const styleGuide = STYLE_DIRECTIONS[input.styleKey] || STYLE_DIRECTIONS['agency-3d'];
   const altTone = [
-    'Flagship modern Arab design-agency print quality (Cairo/Dubai commercial press standard), crisp print-ready edges, zero mockup perspective.',
-    'Distinct alternative agency graphic direction with refined color contrast, sharp commercial hierarchy, flat full-bleed press layout.',
+    'Master Adobe Photoshop PSD commercial agency print quality (Cairo/Dubai top press standard), dramatic depth, crisp print-ready edges, zero mockup perspective.',
+    'Distinct alternative flagship Photoshop agency direction with rich color contrast, ultra-heavy display hierarchy, flat full-bleed press layout.',
   ];
 
-  return Array.from({ length: input.count }, (_, i) => [
-    `Create a flat, full-bleed, ready-to-print Arabic ${prod.name} (exact dimensions ${sizeNote}) for: ${input.prompt}.`,
+  return Array.from({ length: input.count }, (_, i) => enforcePhotoshopTypography([
+    `Create a flat, full-bleed, ready-to-print Adobe Photoshop master commercial Arabic ${prod.name} (exact dimensions ${sizeNote}) for: ${input.prompt}.`,
     prod.guide,
     `VISUAL STYLE DIRECTION: ${styleGuide}`,
-    'Render all requested Arabic names, slogans, services, addresses, and phone numbers VERBATIM in Arabic with crystal-clear, properly connected right-to-left commercial Arabic typography.',
+    'Render all requested Arabic names, slogans, services, addresses, and phone numbers VERBATIM in Arabic with crystal-clear, properly connected right-to-left ULTRA-BOLD modern commercial Arabic typography.',
     altTone[i % altTone.length],
-  ].join(' '));
+  ].join(' '), input));
 }
 
 async function enhancePrintPromptsWithGemini(apiKey, input, refs) {
@@ -172,6 +205,7 @@ async function enhancePrintPromptsWithGemini(apiKey, input, refs) {
 
   const prod = PRODUCT_DIRECTIONS[input.productType] || PRODUCT_DIRECTIONS.sign;
   const styleGuide = STYLE_DIRECTIONS[input.styleKey] || STYLE_DIRECTIONS['agency-3d'];
+  const fontGuide = FONT_STYLE_DIRECTIONS[input.fontStyle] || FONT_STYLE_DIRECTIONS['mateen-hacen'];
   const sizeNote = input.sizeLabel || `${input.aspectW}:${input.aspectH}`;
   const historyNote = input.historySummary
     ? `Recent conversation context:\n${input.historySummary}\n`
@@ -182,17 +216,19 @@ async function enhancePrintPromptsWithGemini(apiKey, input, refs) {
   const strictNote = input.isEdit
     ? (input.preserveMode === 'balanced'
         ? 'EDIT FIDELITY: Balanced — keep the same design identity/colors/elements and adjust spacing cleanly to fit the edit naturally inside the artwork.'
-        : 'EDIT FIDELITY: STRICT — preserve 95%+ of the attached design identically (same background, graphics, products, colors, lighting, and untouched Arabic texts). Blend any new/edited text directly into the existing design style (matching font weight, color, outline/glow, and alignment — NEVER add a crude plain black overlay box).')
+        : 'EDIT FIDELITY: STRICT — preserve 95%+ of the attached design identically (same background, graphics, products, colors, lighting, and untouched Arabic texts). Blend any new/edited text directly into the existing design style (matching heavy Photoshop font weight, bevel, color, outline/glow, and alignment — NEVER add a crude plain black overlay box).')
     : '';
 
   const instruction = [
-    'You are an elite Arab commercial print graphic designer & creative director for a professional print shop in Egypt/Middle East.',
+    'You are an award-winning Senior Adobe Photoshop Commercial Print Graphic Designer & Art Director at a top Cairo / Dubai advertising & printing agency.',
+    'Clients expect jaw-dropping, ultra-modern Photoshop PSD print artwork — NEVER plain Canva/PowerPoint templates and NEVER thin, outdated traditional Arabic fonts!',
     'You design FLAT 2D PRESS-READY ARTWORK (full-bleed edge-to-edge print files — NEVER 3D mockups sitting on a desk, wall, or table!).',
     historyNote,
     `PRINT PRODUCT TYPE: ${prod.name}`,
     `EXACT TARGET PRINT DIMENSIONS: ${sizeNote} (aspect ratio ${input.aspectW}:${input.aspectH})`,
     `PRODUCT DESIGN SPECIFICATION: ${prod.guide}`,
     !input.isEdit ? `CHOSEN AGENCY VISUAL STYLE: ${styleGuide}` : '',
+    `CHOSEN ARABIC PHOTOSHOP FONT STYLE: ${fontGuide}`,
     input.isEdit
       ? `IN-DESIGN EDIT MODE: Modify the attached flat print design directly inside the artwork according to: ${input.prompt}`
       : `NEW PRINT DESIGN REQUEST: ${input.prompt}`,
@@ -202,12 +238,13 @@ async function enhancePrintPromptsWithGemini(apiKey, input, refs) {
       ? `${refs.length} image(s) attached (${input.isEdit ? 'first image is the exact existing print artwork to edit in-place' : 'client logo/product photo to incorporate cleanly'}).`
       : '',
     '',
-    'CRITICAL RULES:',
+    'CRITICAL PHOTOSHOP CRAFT RULES:',
     '- OUTPUT MUST BE A FLAT 2D FULL-BLEED PRINT FILE filling 100% of the canvas edge-to-edge — NEVER render paper shadows, tilted perspective, hands holding the card, wooden desks, or storefront buildings!',
-    '- Keep safe breathing margins around outer edges so text/logos are never clipped when trimmed or mounted.',
-    '- ARABIC TYPOGRAPHY FIDELITY: Keep EVERY Arabic business name, doctor name, specialty, slogan, offer, address, and phone number requested by the user VERBATIM in Arabic inside double quotes (do NOT translate Arabic names/copy to English). Specify crisp, properly connected right-to-left modern Arabic typography.',
-    '- For روشتة طبيب (doctor prescription): MUST keep the large center body clean, bright white and writable (at least 60% clear white space with only a very subtle faint watermark), with medical header on top and clinic contact bar on bottom.',
-    '- Write vivid, concrete English art direction (under 900 chars per prompt), keeping the exact Arabic text verbatim inside quotes.',
+    '- MODERN PHOTOSHOP ARABIC TYPOGRAPHY (TOP PRIORITY): Explicitly follow the CHOSEN ARABIC PHOTOSHOP FONT STYLE above for the main Arabic headline (e.g. Al-Mateen / Hacen / Noto Kufi Arabic Black / Sultan Bold / Ornate Royal Thuluth with tashkeel / DG 3asomy / Hanimation Arabic) styled with authentic Adobe Photoshop Layer Styles (3D Bevel & Emboss, glossy gold/metallic or luminous fill, bold dark contrasting outer stroke, specular sheen, deep drop shadow). Explicitly FORBID thin, skinny, traditional Naskh or plain computer fonts!',
+    '- ARABIC TEXT FIDELITY: Keep EVERY Arabic business name, doctor name, specialty, slogan, offer, address, and phone number requested by the user VERBATIM in Arabic inside double quotes (do NOT translate Arabic names/copy to English). Put services & phone numbers in sleek rounded pill badges or stylish agency strips with crisp icons.',
+    '- RICH COMPOSITING: Describe specific volumetric lighting, smooth luxury multi-stop gradients, dynamic curved graphic ribbons/sweeps, subtle bokeh/light flares, and ultra-sharp studio-lit product/business imagery blended seamlessly.',
+    '- For روشتة طبيب (doctor prescription): MUST keep the large center body clean, bright white and writable (at least 60% clear white space with only a very subtle faint watermark), with modern thick-typography medical header on top and clinic contact bar on bottom.',
+    '- Write vivid, concrete English art direction (900–1300 chars per prompt), keeping the exact Arabic text verbatim inside quotes.',
     `- Return ONLY valid JSON: {"reply": "1 short friendly Arabic sentence confirming the print design", "prompts": [${input.count} prompt string(s)]}`,
   ].filter(Boolean).join('\n');
 
@@ -226,7 +263,7 @@ async function enhancePrintPromptsWithGemini(apiKey, input, refs) {
           body: JSON.stringify({
             contents: [{ parts }],
             generationConfig: {
-              temperature: input.isEdit ? 0.35 : 0.65,
+              temperature: input.isEdit ? 0.35 : 0.7,
               responseMimeType: 'application/json',
             },
           }),
@@ -244,7 +281,10 @@ async function enhancePrintPromptsWithGemini(apiKey, input, refs) {
       const cleaned = rawText.replace(/^```json\s*/i, '').replace(/\s*```$/i, '');
       const parsed = JSON.parse(cleaned);
       if (Array.isArray(parsed?.prompts) && parsed.prompts.length >= input.count) {
-        const list = parsed.prompts.slice(0, input.count).map((p) => String(p || '').trim()).filter(Boolean);
+        const list = parsed.prompts
+          .slice(0, input.count)
+          .map((p) => enforcePhotoshopTypography(String(p || '').trim(), input))
+          .filter(Boolean);
         if (list.length === input.count) {
           return {
             prompts: list,
@@ -407,21 +447,20 @@ async function generateViaOpenAiServer(apiKey, promptText, dims, refs, isEdit, p
   throw new Error('لم يُرجع OpenAI بيانات صورة صالحة');
 }
 
-function mapToOpenRouterAspectRatio(w, h) {
+function mapToOpenRouterAspectRatio(w, h, model = '') {
   const target = Math.max(1, Number(w) || 1) / Math.max(1, Number(h) || 1);
-  const candidates = [
-    ['1:1', 1],
-    ['4:3', 4 / 3],
-    ['3:4', 3 / 4],
-    ['3:2', 3 / 2],
-    ['2:3', 2 / 3],
-    ['16:9', 16 / 9],
-    ['9:16', 9 / 16],
-    ['2:1', 2],
-    ['1:2', 0.5],
-    ['21:9', 21 / 9],
-    ['9:21', 9 / 21],
-  ];
+  const isNanoBanana3 = /nano-banana-3/i.test(model);
+  const candidates = isNanoBanana3
+    ? [
+        ['1:1', 1], ['4:3', 4 / 3], ['3:4', 3 / 4], ['3:2', 3 / 2], ['2:3', 2 / 3],
+        ['4:5', 4 / 5], ['5:4', 5 / 4], ['16:9', 16 / 9], ['9:16', 9 / 16],
+        ['21:9', 21 / 9], ['4:1', 4], ['1:4', 0.25],
+      ]
+    : [
+        ['1:1', 1], ['4:3', 4 / 3], ['3:4', 3 / 4], ['3:2', 3 / 2], ['2:3', 2 / 3],
+        ['4:5', 4 / 5], ['5:4', 5 / 4], ['16:9', 16 / 9], ['9:16', 9 / 16],
+        ['2:1', 2], ['1:2', 0.5], ['21:9', 21 / 9], ['3:1', 3], ['1:3', 1 / 3],
+      ];
   let best = '1:1';
   let bestDiff = Infinity;
   for (const [label, ratio] of candidates) {
@@ -454,11 +493,11 @@ async function generateViaOpenRouterServer(apiKey, promptText, dims, refs, opts 
   const tier = opts.tier === 'pro' ? 'pro' : 'standard';
   const primaryModel = tier === 'pro'
     ? (process.env.OPENROUTER_PRO_MODEL || 'openai/gpt-image-2.6-sunburst').trim()
-    : (process.env.OPENROUTER_IMAGE_MODEL || 'openai/gpt-image-2.5-flare').trim();
-  const fallbackModel = (process.env.OPENROUTER_FALLBACK_MODEL || 'google/gemini-2.5-flash-image').trim();
+    : (process.env.OPENROUTER_IMAGE_MODEL || 'openai/gpt-image-2.6-sunburst').trim();
+  const fallbackModel = (process.env.OPENROUTER_FALLBACK_MODEL || 'google/gemini-nano-banana-3').trim();
   const quality = tier === 'pro'
     ? (process.env.OPENROUTER_PRO_QUALITY || 'high').trim()
-    : (process.env.OPENROUTER_IMAGE_QUALITY || 'medium').trim();
+    : (process.env.OPENROUTER_IMAGE_QUALITY || 'high').trim();
 
   const modelsToTry = [primaryModel];
   if (fallbackModel && fallbackModel !== primaryModel) {
@@ -468,17 +507,18 @@ async function generateViaOpenRouterServer(apiKey, promptText, dims, refs, opts 
   let lastErr = null;
   for (const model of modelsToTry) {
     const isGptImage = /^openai\/gpt-image/i.test(model);
+    const isGeminiModel = /^google\/gemini/i.test(model);
     const buildPayload = (includeMarkup) => {
       const payload = {
         model,
         prompt: promptText.slice(0, 3800),
         n: 1,
+        aspect_ratio: mapToOpenRouterAspectRatio(dims.width, dims.height, model),
       };
-      if (isGptImage) {
-        payload.size = `${dims.width}x${dims.height}`;
-        if (quality) payload.quality = quality;
-      } else {
-        payload.aspect_ratio = mapToOpenRouterAspectRatio(dims.width, dims.height);
+      if (isGptImage && quality) {
+        payload.quality = quality;
+      } else if (isGeminiModel) {
+        payload.resolution = (process.env.OPENROUTER_GEMINI_RES || '2K').trim();
       }
       if (refs && refs.length > 0) {
         payload.input_references = refs.slice(0, 4).map((ref) => ({
@@ -504,7 +544,7 @@ async function generateViaOpenRouterServer(apiKey, promptText, dims, refs, opts 
         'X-Title': 'Matbaa Tarek Abohammam AI Studio',
       },
       body: JSON.stringify(buildPayload(includeMarkup)),
-      signal: AbortSignal.timeout(52000),
+      signal: AbortSignal.timeout(54000),
     });
 
     try {
@@ -666,9 +706,10 @@ module.exports = async (req, res) => {
   const preserveMode = body.preserveMode === 'balanced' ? 'balanced' : 'strict';
   const regionHint = String(body.regionHint || '').trim().slice(0, 300);
   const styleKey = STYLE_DIRECTIONS[body.styleKey] ? body.styleKey : 'agency-3d';
+  const fontStyle = FONT_STYLE_DIRECTIONS[body.fontStyle] ? body.fontStyle : 'mateen-hacen';
   const historySummary = String(body.historySummary || '').trim().slice(0, 1200);
 
-  const input = { prompt, productType, aspectW, aspectH, sizeLabel, count, isEdit, preserveMode, regionHint, styleKey, historySummary };
+  const input = { prompt, productType, aspectW, aspectH, sizeLabel, count, isEdit, preserveMode, regionHint, styleKey, fontStyle, historySummary };
 
   const enhancedResult = await enhancePrintPromptsWithGemini(
     (process.env.GEMINI_API_KEY || '').trim(),

@@ -8,7 +8,7 @@
 <meta name="description" content="منصة مطبعة طارق أبوهمام (م / إسلام أبوهمام) لتصميم اليافطات والكروت الشخصية وروشتات الأطباء والفولدرات والبروشورات بالذكاء الاصطناعي بمقاسات طباعة مضبوطة وحفظ سحابي للمشروعات القديمة.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=Cairo:wght@400;500;600;700;800&family=Changa:wght@600;700;800&family=Tajawal:wght@500;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=Aref+Ruqaa:wght@700&family=Cairo:wght@400;600;700;800;900&family=Changa:wght@600;700;800&family=Lalezar&family=Marhey:wght@600;700&family=Noto+Kufi+Arabic:wght@700;800;900&family=Reem+Kufi:wght@600;700&family=Tajawal:wght@500;700;800&display=swap" rel="stylesheet">
 <script src="https://js.puter.com/v2/" defer></script>
 <style>
 :root{
@@ -307,8 +307,32 @@ body{overflow:hidden}
   background-size:220% 100%;animation:shimmer 1.5s infinite;
 }
 @keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
-.loading-status{position:relative;z-index:1;font-size:13px;font-weight:700;color:var(--ink-2);padding:0 16px;text-align:center}
-.loading-sub{position:relative;z-index:1;font-size:11.5px;color:var(--muted)}
+.loading-status{position:relative;z-index:1;font-size:13.5px;font-weight:800;color:var(--ink);padding:0 16px;text-align:center}
+.loading-sub{position:relative;z-index:1;font-size:11.5px;color:var(--muted);text-align:center;padding:0 12px}
+.load-prog-wrap{
+  position:relative;z-index:1;width:min(390px,88%);display:flex;flex-direction:column;gap:7px;margin:4px 0;
+}
+.load-pct-row{
+  display:flex;align-items:baseline;justify-content:space-between;gap:10px;
+}
+.load-pct-num{
+  font-size:22px;font-weight:900;color:var(--brand);line-height:1;font-variant-numeric:tabular-nums;
+}
+.load-pct-rem{
+  font-size:11.5px;font-weight:700;color:var(--ink-2);font-variant-numeric:tabular-nums;
+}
+.load-bar-track{
+  width:100%;height:10px;border-radius:999px;background:rgba(15,23,42,.09);overflow:hidden;
+  box-shadow:inset 0 1px 2px rgba(0,0,0,.08);
+}
+.load-bar-fill{
+  height:100%;width:4%;border-radius:999px;
+  background:linear-gradient(90deg,var(--brand) 0%,#d97706 100%);
+  transition:width .25s ease-out;position:relative;
+}
+.load-eta{
+  font-size:11px;font-weight:700;color:var(--muted);text-align:center;font-variant-numeric:tabular-nums;
+}
 
 /* Bottom Composer */
 .composer-area{flex-shrink:0;padding:8px 16px max(12px,env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(255,255,255,0) 0%,#fff 20%);position:relative}
@@ -618,6 +642,49 @@ body{overflow:hidden}
 .byok-test-res.err{display:block;background:#fef2f2;border:1px solid #fecaca;color:#991b1b}
 .byok-test-res.info{display:block;background:var(--bg-soft);border:1px solid var(--line);color:var(--ink-2)}
 
+/* Owner Stats Button & Password-Protected Dashboard Modal */
+.stats-open-btn{
+  display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;
+  border:1px solid #c7d2fe;background:#eef2ff;color:#3730a3;
+  font:inherit;font-size:11.5px;font-weight:800;cursor:pointer;transition:all .14s;white-space:nowrap;
+}
+.stats-open-btn:hover{background:#e0e7ff;border-color:#a5b4fc}
+.stats-lock-box{
+  display:flex;flex-direction:column;gap:12px;text-align:center;padding:8px 4px;
+}
+.stats-lock-icon{
+  width:52px;height:52px;margin:0 auto;border-radius:16px;background:var(--brand-soft);
+  border:1px solid var(--brand-border);display:grid;place-items:center;font-size:24px;
+}
+.stats-lock-input{
+  width:100%;max-width:260px;margin:0 auto;padding:11px 14px;border:1.5px solid var(--line-strong);
+  border-radius:12px;font:inherit;font-size:16px;font-weight:800;letter-spacing:4px;text-align:center;
+  direction:ltr;outline:none;background:#fff;color:var(--ink);
+}
+.stats-lock-input:focus{border-color:var(--brand);box-shadow:0 0 0 3px var(--brand-soft)}
+.stats-hero{
+  padding:14px 16px;border-radius:14px;background:linear-gradient(135deg,#0f172a 0%,#3b0d24 100%);
+  color:#fff;margin-bottom:14px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+}
+.stats-hero-main strong{display:block;font-size:24px;font-weight:900;line-height:1.15;color:#facc15}
+.stats-hero-main span{font-size:12px;color:rgba(255,255,255,.85)}
+.stats-hero-bal{text-align:left;direction:ltr}
+.stats-hero-bal strong{display:block;font-size:20px;font-weight:900;color:#4ade80}
+.stats-hero-bal span{font-size:11px;color:rgba(255,255,255,.78)}
+.stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.stats-kpi{
+  padding:12px 13px;border-radius:12px;border:1px solid var(--line);background:var(--sidebar);
+}
+.stats-kpi-lbl{font-size:11px;font-weight:700;color:var(--muted);margin-bottom:4px}
+.stats-kpi-val{font-size:19px;font-weight:900;color:var(--ink);line-height:1.2}
+.stats-kpi-sub{font-size:11px;color:var(--ink-2);margin-top:3px}
+.stats-bar-box{
+  padding:11px 13px;border-radius:12px;border:1px solid var(--line);background:#fff;margin-bottom:12px;
+}
+.stats-bar-head{display:flex;justify-content:space-between;font-size:12px;font-weight:700;margin-bottom:6px;color:var(--ink-2)}
+.stats-bar-track{width:100%;height:10px;border-radius:999px;background:#e2e8f0;overflow:hidden}
+.stats-bar-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--ok) 0%,#f59e0b 65%,var(--brand) 100%);transition:width .35s ease}
+
 @media(max-width:860px){
   .sidebar{position:fixed;top:0;right:0;bottom:0;max-width:86vw;margin-right:0 !important;transform:translateX(100%);box-shadow:-12px 0 32px rgba(0,0,0,.15)}
   .sidebar.mobile-open{transform:translateX(0)}
@@ -627,7 +694,7 @@ body{overflow:hidden}
   .model-select-wrap{flex:1;min-width:0;max-width:230px}
   .model-select{width:100%;max-width:100%;font-size:12px;padding:6px 10px 6px 22px;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
   .top-left{flex-shrink:0;flex-wrap:nowrap;gap:6px}
-  .archive-open-btn{padding:6px 9px;font-size:11px;gap:4px}
+  .archive-open-btn,.stats-open-btn{padding:6px 9px;font-size:11px;gap:4px}
   .unlimited-pill{padding:6px 9px;font-size:11px;gap:5px}
   .starters{grid-template-columns:1fr 1fr}
   .arch-grid{grid-template-columns:1fr 1fr}
@@ -640,10 +707,11 @@ body{overflow:hidden}
   .model-select-wrap{max-width:none}
   .model-select{height:34px;font-size:11.5px;padding:0 8px 0 20px}
   .model-select-wrap::after{left:7px;font-size:11px}
-  .archive-open-btn span.lbl,.unlimited-pill span.lbl{display:none}
-  .archive-open-btn,.unlimited-pill{height:34px;padding:0 9px;line-height:1}
-  .archive-open-btn{font-size:11.5px}
+  .archive-open-btn span.lbl,.stats-open-btn span.lbl,.unlimited-pill span.lbl{display:none}
+  .archive-open-btn,.stats-open-btn,.unlimited-pill{height:34px;padding:0 9px;line-height:1}
+  .archive-open-btn,.stats-open-btn{font-size:11.5px}
   .unlimited-pill{font-size:13px;gap:4px}
+  .stats-grid{grid-template-columns:1fr}
 
   .thread-scroll{padding:10px 10px 16px}
   .welcome{min-height:auto;justify-content:flex-start;padding:6px 2px 14px}
@@ -771,6 +839,10 @@ body{overflow:hidden}
           <span>🗂</span>
           <span class="lbl">أرشيف المشروعات</span>
           <span id="topArchiveCount">(0)</span>
+        </button>
+        <button type="button" class="stats-open-btn" id="openStatsBtn" title="إحصائيات الاستهلاك والرصيد المتبقي (محمي بكلمة مرور)">
+          <span>📊</span>
+          <span class="lbl">إحصائية</span>
         </button>
       </div>
     </header>
@@ -908,6 +980,16 @@ body{overflow:hidden}
           <button type="button" class="style-pill" data-style="promo-bold">⚡ عروض وخصومات</button>
           <button type="button" class="style-pill" data-style="minimal-modern">🎨 عصري بسيط</button>
         </div>
+
+        <div class="style-bar" id="fontBar" aria-label="خطوط الفوتوشوب العربية الحديثة">
+          <span class="style-bar-lbl">خط الفوتوشوب:</span>
+          <button type="button" class="style-pill active" data-font="mateen-hacen">🏛 المتين &amp; هاكن</button>
+          <button type="button" class="style-pill" data-font="noto-kufi">📐 Noto Kufi Arabic</button>
+          <button type="button" class="style-pill" data-font="sultan-bold">👑 Sultan Bold</button>
+          <button type="button" class="style-pill" data-font="thuluth-ornate">✨ ثلث مزخرف</button>
+          <button type="button" class="style-pill" data-font="dg-3asomy">🎨 DG 3asomy</button>
+          <button type="button" class="style-pill" data-font="hanimation">⚡ Hanimation</button>
+        </div>
       </div>
     </div>
   </main>
@@ -933,6 +1015,81 @@ body{overflow:hidden}
         </div>
       </div>
       <div class="arch-grid" id="modalArchGrid"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Password-Protected Owner Usage & Credits Stats Modal -->
+<div class="modal-backdrop" id="statsModal" role="dialog" aria-modal="true" aria-label="إحصائيات الاستهلاك والرصيد">
+  <div class="modal-card narrow">
+    <div class="modal-head">
+      <h2>📊 إحصائيات الاستهلاك والرصيد (للمالك فقط)</h2>
+      <button type="button" class="icon-btn" id="closeStatsModal" aria-label="إغلاق">×</button>
+    </div>
+    <div class="modal-body">
+      <div id="statsLockView" class="stats-lock-box">
+        <div class="stats-lock-icon">🔒</div>
+        <div style="font-size:14px;font-weight:800;color:var(--ink)">أدخل كلمة المرور لعرض إحصائيات المطبعة</div>
+        <div style="font-size:12px;color:var(--muted)">هذه الإحصائيات محمية بكلمة مرور ولا تظهر للعملاء</div>
+        <input id="statsPassInput" class="stats-lock-input" type="password" inputmode="numeric" autocomplete="off" placeholder="••••••••">
+        <div id="statsPassErr" class="byok-test-res" role="alert" aria-live="polite"></div>
+        <div>
+          <button type="button" class="ba-btn primary" id="statsUnlockBtn" style="padding:9px 22px;font-size:13px">دخول للإحصائيات 🔓</button>
+        </div>
+      </div>
+
+      <div id="statsDashView" class="hidden">
+        <div class="stats-hero">
+          <div class="stats-hero-main">
+            <span>المتبقي تقريباً للتصميم</span>
+            <strong id="stRemDesigns">— تصميم</strong>
+          </div>
+          <div class="stats-hero-bal">
+            <span>الرصيد المتبقي الفعلي</span>
+            <strong id="stRemUsd">$0.00</strong>
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stats-kpi">
+            <div class="stats-kpi-lbl">التصميمات المستهلكة (تقريباً)</div>
+            <div class="stats-kpi-val" id="stUsedDesigns">0</div>
+            <div class="stats-kpi-sub" id="stArchiveSaved">محفوظ في الأرشيف: 0 مشروع</div>
+          </div>
+          <div class="stats-kpi">
+            <div class="stats-kpi-lbl">الرصيد المستهلك / الإجمالي</div>
+            <div class="stats-kpi-val" id="stSpentUsd" dir="ltr" style="text-align:right">$0.00</div>
+            <div class="stats-kpi-sub" id="stTotalUsd">إجمالي الشحن: $0.00</div>
+          </div>
+          <div class="stats-kpi">
+            <div class="stats-kpi-lbl">استهلاك اليوم</div>
+            <div class="stats-kpi-val" id="stTodayDesigns">0 تصميم</div>
+            <div class="stats-kpi-sub" id="stTodayUsd" dir="ltr" style="text-align:right">$0.000</div>
+          </div>
+          <div class="stats-kpi">
+            <div class="stats-kpi-lbl">استهلاك هذا الشهر</div>
+            <div class="stats-kpi-val" id="stMonthUsd" dir="ltr" style="text-align:right">$0.000</div>
+            <div class="stats-kpi-sub" id="stModelName">GPT-Image 2.6 Sunburst</div>
+          </div>
+        </div>
+
+        <div class="stats-bar-box">
+          <div class="stats-bar-head">
+            <span>نسبة استهلاك الرصيد الحالي</span>
+            <span id="stUsedPctLabel">0%</span>
+          </div>
+          <div class="stats-bar-track">
+            <div class="stats-bar-fill" id="stUsedBarFill" style="width:0%"></div>
+          </div>
+        </div>
+
+        <div style="font-size:11.5px;color:var(--muted);margin-bottom:12px" id="stUpdatedAt"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between">
+          <button type="button" class="ba-btn primary" id="statsRefreshBtn">↻ تحديث الإحصائيات الآن</button>
+          <a href="https://openrouter.ai/settings/credits" target="_blank" rel="noopener" class="ba-btn" style="text-decoration:none">+ شحن رصيد OpenRouter</a>
+          <button type="button" class="ba-btn" id="statsLockBtn">🔒 قفل وإغلاق</button>
+        </div>
+      </div>
     </div>
   </div>
 </div>
@@ -1106,10 +1263,14 @@ service cloud.firestore {
           <option value="center">وسط التصميم</option>
         </select>
         <select id="lbeFont" class="lbe-select" title="الخط العربي">
-          <option value="Cairo" selected>خط Cairo</option>
-          <option value="Tajawal">خط Tajawal</option>
-          <option value="Changa">خط Changa</option>
-          <option value="Amiri">خط Amiri</option>
+          <option value="Noto Kufi Arabic" selected>خط Noto Kufi Arabic العريض</option>
+          <option value="Cairo">خط Cairo Black العريض</option>
+          <option value="Lalezar">خط Lalezar الإعلاني الضخم</option>
+          <option value="Changa">خط Changa الهندسي العريض</option>
+          <option value="Reem Kufi">خط Reem Kufi الكوفي الحديث</option>
+          <option value="Marhey">خط Marhey الإعلاني العصري</option>
+          <option value="Aref Ruqaa">خط Aref Ruqaa الرقعة الفخم</option>
+          <option value="Tajawal">خط Tajawal الحديث</option>
         </select>
       </div>
       <div class="lbe-row">
@@ -1615,7 +1776,8 @@ async function renderExactPrintCanvas(src, spec, fit = 'cover', targetCanvas = n
 
     ctx.save();
     ctx.direction = 'rtl';
-    ctx.font = `800 ${fontSize}px '${fontFamily}', Cairo, Arial, sans-serif`;
+    const fontWeight = fontFamily === 'Lalezar' ? '400' : '900';
+    ctx.font = `${fontWeight} ${fontSize}px '${fontFamily}', Cairo, Arial, sans-serif`;
     const lines = wrapCanvasText(ctx, stamp.text.trim(), maxTextW);
     const maxLineW = Math.max(...lines.map(l => ctx.measureText(l).width), fontSize * 2);
     const blockH = lines.length * lineH + padY * 2;
@@ -1654,14 +1816,19 @@ async function renderExactPrintCanvas(src, spec, fit = 'cover', targetCanvas = n
     ctx.fillStyle = stamp.color || '#ffffff';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    if (!bgFill || stamp.bg === 'none') {
-      ctx.shadowColor = 'rgba(0,0,0,0.78)';
-      ctx.shadowBlur = Math.round(fontSize * 0.28);
+    const noBar = !bgFill || stamp.bg === 'none';
+    if (noBar) {
+      ctx.shadowColor = 'rgba(0,0,0,0.82)';
+      ctx.shadowBlur = Math.round(fontSize * 0.24);
       ctx.shadowOffsetY = Math.round(fontSize * 0.08);
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = Math.max(4, Math.round(fontSize * 0.14));
+      ctx.strokeStyle = stamp.color === '#0f172a' ? 'rgba(255,255,255,0.92)' : 'rgba(10,14,23,0.92)';
     }
     const centerX = bx + blockW / 2;
     let cy = by + padY + lineH / 2;
     for (const line of lines) {
+      if (noBar) ctx.strokeText(line, centerX, cy);
       ctx.fillText(line, centerX, cy);
       cy += lineH;
     }
@@ -1728,6 +1895,13 @@ function updateSizeUI() {
   });
 }
 
+let selectedFontStyle = 'mateen-hacen';
+function selectFontStyle(fontKey) {
+  if (!fontKey) return;
+  selectedFontStyle = fontKey;
+  $$('#fontBar .style-pill').forEach(b => b.classList.toggle('active', b.dataset.font === fontKey));
+}
+
 function selectStyle(styleKey) {
   if (!STYLE_DIRECTIONS[styleKey]) return;
   selectedStyle = styleKey;
@@ -1746,6 +1920,7 @@ function selectProduct(prodKey, customSize = null) {
 
 $$('.prod-pill').forEach(p => { p.onclick = () => selectProduct(p.dataset.product); });
 $$('#styleBar .style-pill').forEach(b => { b.onclick = () => selectStyle(b.dataset.style); });
+$$('#fontBar .style-pill').forEach(b => { b.onclick = () => selectFontStyle(b.dataset.font); });
 $('#sizeTrigger').onclick = e => { e.stopPropagation(); $('#sizePopover').classList.toggle('open'); };
 $('#closeSizePop').onclick = () => $('#sizePopover').classList.remove('open');
 document.addEventListener('click', e => {
@@ -2013,6 +2188,106 @@ $('#openArchiveBtn').onclick = () => {
 };
 $('#closeArchiveModal').onclick = () => $('#archiveModal').classList.remove('open');
 $('#archiveModal').onclick = e => { if (e.target === $('#archiveModal')) $('#archiveModal').classList.remove('open'); };
+
+// Password-Protected Live OpenRouter Usage & Credits Stats Modal
+let activeStatsPassword = '';
+function closeAndLockStatsModal() {
+  activeStatsPassword = '';
+  $('#statsModal').classList.remove('open');
+  $('#statsLockView').classList.remove('hidden');
+  $('#statsDashView').classList.add('hidden');
+  $('#statsPassInput').value = '';
+  const errEl = $('#statsPassErr');
+  errEl.className = 'byok-test-res';
+  errEl.textContent = '';
+}
+function setStatsErr(kind, msg) {
+  const errEl = $('#statsPassErr');
+  errEl.className = 'byok-test-res' + (kind ? ` ${kind}` : '');
+  errEl.textContent = msg || '';
+}
+async function fetchAndRenderOwnerStats(password) {
+  const btn = $('#statsUnlockBtn');
+  const refBtn = $('#statsRefreshBtn');
+  if (btn) btn.disabled = true;
+  if (refBtn) refBtn.disabled = true;
+  setStatsErr('info', 'جاري التحقق وجلب الإحصائيات الحقيقية من OpenRouter…');
+  try {
+    const r = await fetch(API_BASE + '/api/stats', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password }),
+      signal: AbortSignal.timeout(15000),
+    });
+    const j = await r.json().catch(() => null);
+    if (!r.ok) {
+      throw new Error(j?.error || 'كلمة المرور غير صحيحة');
+    }
+    activeStatsPassword = password;
+    setStatsErr('', '');
+    $('#statsLockView').classList.add('hidden');
+    $('#statsDashView').classList.remove('hidden');
+
+    const totalSavedDesigns = allChats.reduce((acc, c) => {
+      const imgs = (c.messages || []).reduce((s, m) => s + (m.images?.length || 0), 0);
+      return acc + Math.max(imgs, c.thumbnail ? 1 : 0);
+    }, 0);
+
+    if (!j.connected) {
+      $('#stRemDesigns').textContent = 'غير متصل';
+      $('#stRemUsd').textContent = '$0.00';
+      $('#stUsedDesigns').textContent = `${totalSavedDesigns}`;
+      $('#stArchiveSaved').textContent = `محفوظ في الأرشيف: ${allChats.length} مشروع`;
+      $('#stUpdatedAt').textContent = j.message || '';
+      return;
+    }
+
+    const fmtUsd = (n, d = 2) => `$${Number(n || 0).toFixed(d)}`;
+    $('#stRemDesigns').textContent = `~${j.estRemainingDesigns} تصميم`;
+    $('#stRemUsd').textContent = fmtUsd(j.remainingUsd, 2);
+    $('#stUsedDesigns').textContent = `~${j.estUsedDesigns} تصميم`;
+    $('#stArchiveSaved').textContent = `محفوظ في الأرشيف: ${allChats.length} مشروع (${totalSavedDesigns} صورة)`;
+    $('#stSpentUsd').textContent = fmtUsd(j.totalUsageUsd, 3);
+    $('#stTotalUsd').textContent = `إجمالي الشحن: ${fmtUsd(j.totalCreditsUsd, 2)}`;
+    $('#stTodayDesigns').textContent = `~${j.estTodayDesigns} تصميم`;
+    $('#stTodayUsd').textContent = `تكلفة اليوم: ${fmtUsd(j.usageDailyUsd, 3)}`;
+    $('#stMonthUsd').textContent = fmtUsd(j.usageMonthlyUsd, 3);
+    $('#stModelName').textContent = `المحرك: ${(j.activeModel || '').replace(/^openai\//, '')}`;
+    $('#stUsedPctLabel').textContent = `${j.usedPct}% مستهلك • ${100 - j.usedPct}% متبقي`;
+    $('#stUsedBarFill').style.width = `${Math.max(2, j.usedPct)}%`;
+    $('#stUpdatedAt').textContent = `آخر تحديث: ${new Date(j.fetchedAt || Date.now()).toLocaleTimeString('ar-EG')} • متوسط التكلفة المحسوبة ~$${j.avgCostPerDesignUsd}/تصميم`;
+  } catch (err) {
+    setStatsErr('err', err.message || 'تعذر فتح الإحصائيات');
+    if ($('#statsLockView') && !$('#statsLockView').classList.contains('hidden')) {
+      $('#statsPassInput').select();
+    } else {
+      toast(err.message || 'تعذر تحديث الإحصائيات');
+    }
+  } finally {
+    if (btn) btn.disabled = false;
+    if (refBtn) refBtn.disabled = false;
+  }
+}
+
+$('#openStatsBtn').onclick = () => {
+  closeAndLockStatsModal();
+  $('#statsModal').classList.add('open');
+  setTimeout(() => $('#statsPassInput').focus(), 60);
+};
+$('#closeStatsModal').onclick = closeAndLockStatsModal;
+$('#statsLockBtn').onclick = closeAndLockStatsModal;
+$('#statsModal').onclick = e => { if (e.target === $('#statsModal')) closeAndLockStatsModal(); };
+$('#statsUnlockBtn').onclick = () => {
+  const pw = $('#statsPassInput').value.trim();
+  if (!pw) { setStatsErr('err', 'أدخل كلمة المرور أولاً'); $('#statsPassInput').focus(); return; }
+  fetchAndRenderOwnerStats(pw);
+};
+$('#statsPassInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') { e.preventDefault(); $('#statsUnlockBtn').click(); }
+});
+$('#statsRefreshBtn').onclick = () => {
+  if (activeStatsPassword) fetchAndRenderOwnerStats(activeStatsPassword);
+};
 $('#modalArchSearch').addEventListener('input', renderArchiveModal);
 $$('#modalArchFilters .sb-filter').forEach(btn => {
   btn.onclick = () => {
@@ -2768,6 +3043,7 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape') {
     closeLightbox();
     closeAiEditModal();
+    closeAndLockStatsModal();
     $('#sizePopover').classList.remove('open');
     $('#archiveModal').classList.remove('open');
     $('#cloudModal').classList.remove('open');
@@ -2850,6 +3126,16 @@ function renderThread() {
         loadCard.className = 'loading-card';
         loadCard.innerHTML = `
           <div class="loading-status" id="liveLoadStatus">${msg.loadingText || 'جاري تجهيز التصميم الجاهز للطباعة…'}</div>
+          <div class="load-prog-wrap">
+            <div class="load-pct-row">
+              <span class="load-pct-num" id="liveLoadPct">0%</span>
+              <span class="load-pct-rem" id="liveLoadRem">متبقي 100%</span>
+            </div>
+            <div class="load-bar-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="liveLoadTrack">
+              <div class="load-bar-fill" id="liveLoadBar" style="width:3%"></div>
+            </div>
+            <div class="load-eta" id="liveLoadEta">جاري الاتصال بمحرك التصميم…</div>
+          </div>
           <div class="loading-sub">${PRODUCTS[msg.product]?.label || 'تصميم'} • ${m.shortLabel} (${m.pxW}×${m.pxH} px • ${m.effectiveDpi} DPI)</div>
         `;
         body.appendChild(loadCard);
@@ -2981,6 +3267,126 @@ function getLatestGeneratedDesign() {
     }
   }
   return null;
+}
+
+const AVG_GEN_MS_KEY = 'tarek_print_avg_ms_v1';
+let loadProgState = null;
+
+function getExpectedGenMs(count = 1) {
+  const key = count >= 2 ? 'c2' : 'c1';
+  const fallback = count >= 2 ? 36000 : 26000;
+  try {
+    const saved = JSON.parse(localStorage.getItem(AVG_GEN_MS_KEY) || '{}');
+    const val = Number(saved[key]);
+    if (Number.isFinite(val) && val >= 8000 && val <= 58000) return val;
+  } catch {}
+  return fallback;
+}
+
+function recordActualGenMs(count, actualMs) {
+  if (!Number.isFinite(actualMs) || actualMs < 4000 || actualMs > 90000) return;
+  const key = count >= 2 ? 'c2' : 'c1';
+  try {
+    const saved = JSON.parse(localStorage.getItem(AVG_GEN_MS_KEY) || '{}');
+    const prev = getExpectedGenMs(count);
+    saved[key] = Math.round(prev * 0.65 + actualMs * 0.35);
+    localStorage.setItem(AVG_GEN_MS_KEY, JSON.stringify(saved));
+  } catch {}
+}
+
+function paintLoadProgress(pct, statusText, etaText) {
+  const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+  const rem = 100 - clamped;
+  const pctEl = $('#liveLoadPct');
+  const remEl = $('#liveLoadRem');
+  const barEl = $('#liveLoadBar');
+  const trkEl = $('#liveLoadTrack');
+  const etaEl = $('#liveLoadEta');
+  if (pctEl) pctEl.textContent = `${clamped}%`;
+  if (remEl) remEl.textContent = clamped >= 100 ? 'اكتمل ✓' : `متبقي ${rem}%`;
+  if (barEl) barEl.style.width = `${Math.max(3, clamped)}%`;
+  if (trkEl) trkEl.setAttribute('aria-valuenow', String(clamped));
+  if (statusText) setLiveLoadText(statusText);
+  if (etaEl && etaText !== undefined) etaEl.textContent = etaText;
+}
+
+function startLoadProgress(count = 1, isEdit = false) {
+  stopLoadProgress();
+  const expectedMs = getExpectedGenMs(count);
+  loadProgState = {
+    startedAt: Date.now(),
+    expectedMs,
+    count,
+    isEdit,
+    pct: 3,
+    floorPct: 3,
+    lockedText: '',
+    timer: null,
+  };
+  paintLoadProgress(
+    3,
+    isEdit ? 'جاري تجهيز التصميم الأصلي لتنفيذ التعديل…' : 'جاري تجهيز المقاسات وتوجيه خطوط الفوتوشوب…',
+    `الوقت المتوقع ~${Math.round(expectedMs / 1000)} ثانية`
+  );
+  loadProgState.timer = setInterval(() => {
+    if (!loadProgState) return;
+    const elapsedMs = Date.now() - loadProgState.startedAt;
+    const elapsedSec = Math.floor(elapsedMs / 1000);
+    const ratio = elapsedMs / Math.max(8000, loadProgState.expectedMs);
+    // Smooth asymptotic curve calibrated to real server duration, never falsely hits 100% early
+    const curvePct = 8 + 86 * (1 - Math.exp(-1.95 * ratio));
+    const nextPct = Math.min(94, Math.max(loadProgState.pct, loadProgState.floorPct, curvePct));
+    loadProgState.pct = nextPct;
+
+    let phaseTxt = loadProgState.lockedText;
+    if (!phaseTxt) {
+      if (nextPct < 24) {
+        phaseTxt = loadProgState.isEdit
+          ? 'جاري تحليل التعديل المطلوب على التصميم…'
+          : 'جاري تحليل الوصف وتجهيز خط الفوتوشوب العربي…';
+      } else if (nextPct < 58) {
+        phaseTxt = loadProgState.isEdit
+          ? 'جاري تعديل التصميم نفسه عبر الذكاء الاصطناعي…'
+          : 'جاري رسم التصميم وتأثيرات الـ 3D والإضاءة…';
+      } else if (nextPct < 84) {
+        phaseTxt = 'جاري ضبط الخطوط العربية والتفاصيل النهائية…';
+      } else {
+        phaseTxt = 'جاري إنهاء الصورة وتجهيز ملف الطباعة عالي الدقة…';
+      }
+    }
+
+    const remSec = Math.max(1, Math.round((loadProgState.expectedMs - elapsedMs) / 1000));
+    const etaTxt = elapsedMs < loadProgState.expectedMs
+      ? `مرّ ${elapsedSec} ث • المتبقي تقريباً ${remSec} ث`
+      : `مرّ ${elapsedSec} ث • جاري اللمسات الأخيرة…`;
+
+    paintLoadProgress(nextPct, phaseTxt, etaTxt);
+  }, 180);
+}
+
+function advanceLoadPhase(minPct, statusText = '') {
+  if (!loadProgState) {
+    if (statusText) setLiveLoadText(statusText);
+    return;
+  }
+  loadProgState.floorPct = Math.max(loadProgState.floorPct, minPct);
+  loadProgState.pct = Math.max(loadProgState.pct, minPct);
+  if (statusText) loadProgState.lockedText = statusText;
+  paintLoadProgress(loadProgState.pct, statusText || undefined);
+}
+
+function finishLoadProgress(serverDurationMs) {
+  if (!loadProgState) return;
+  const elapsedMs = Date.now() - loadProgState.startedAt;
+  recordActualGenMs(loadProgState.count, Number(serverDurationMs) || elapsedMs);
+  clearInterval(loadProgState.timer);
+  loadProgState = null;
+  paintLoadProgress(100, 'اكتمل التصميم بنجاح ✦', `تم في ${(elapsedMs / 1000).toFixed(1)} ثانية`);
+}
+
+function stopLoadProgress() {
+  if (loadProgState?.timer) clearInterval(loadProgState.timer);
+  loadProgState = null;
 }
 
 function setLiveLoadText(txt) {
@@ -3174,7 +3580,7 @@ async function generateViaServer(userText, product, spec, count, isEdit, inputIm
   }
   const shrunkRefs = shrunkItems.map(x => x.dataUrl);
   let markup = '';
-  if (isPro && editOptions?.maskCanvas && shrunkItems[0]?.width && shrunkItems[0]?.height) {
+  if (editOptions?.maskCanvas && shrunkItems[0]?.width && shrunkItems[0]?.height) {
     markup = buildTransparentMarkupDataUrl(editOptions.maskCanvas, shrunkItems[0].width, shrunkItems[0].height);
   }
   const historySummary = currentChat.messages
@@ -3182,6 +3588,9 @@ async function generateViaServer(userText, product, spec, count, isEdit, inputIm
     .filter(x => x.role === 'user' && x.text)
     .map(x => `- ${x.text}`)
     .join('\n');
+
+  advanceLoadPhase(12, isEdit ? 'جاري إرسال التصميم الأصلي لتنفيذ التعديل…' : 'جاري إرسال الطلب لمحرك التصميم الذكي…');
+  if (loadProgState) loadProgState.lockedText = '';
 
   const res = await fetch(API_BASE + '/api/generate', {
     method: 'POST',
@@ -3197,6 +3606,7 @@ async function generateViaServer(userText, product, spec, count, isEdit, inputIm
       preserveMode: editOptions?.preserveMode || 'strict',
       regionHint: editOptions?.regionHint || '',
       styleKey: selectedStyle,
+      fontStyle: selectedFontStyle,
       historySummary,
       references: shrunkRefs,
       markup: markup || undefined,
@@ -3204,6 +3614,7 @@ async function generateViaServer(userText, product, spec, count, isEdit, inputIm
       tier: isPro ? 'pro' : 'standard',
     }),
   });
+  advanceLoadPhase(96, 'جاري استلام ملف التصميم عالي الدقة…');
   const raw = await res.text();
   let data;
   try { data = JSON.parse(raw); } catch {
@@ -3214,7 +3625,7 @@ async function generateViaServer(userText, product, spec, count, isEdit, inputIm
     err.quotaExhausted = Boolean(data.quotaExhausted || res.status === 429);
     throw err;
   }
-  return { images: data.images, usedModel: data.model || serverModelKey, reply: data.reply || '' };
+  return { images: data.images, usedModel: data.model || serverModelKey, reply: data.reply || '', durationMs: data.durationMs };
 }
 
 function isOpenRouterByokConfig(cfg) {
@@ -3923,11 +4334,14 @@ async function handleSend(customOverride = null) {
   isGenerating = true;
   $('#sendBtn').disabled = true;
   renderThread();
+  startLoadProgress(count, isEdit);
 
   try {
-    const { images, usedModel, reply } = await generateDesignsWithFailover(
+    const { images, usedModel, reply, durationMs } = await generateDesignsWithFailover(
       text, product, spec, count, isEdit, modelId, inputImages, editOptions
     );
+    finishLoadProgress(durationMs);
+    await new Promise(r => setTimeout(r, 140));
     const m = computeExportMetrics(spec);
 
     const defaultReply = isEdit
@@ -3965,6 +4379,7 @@ async function handleSend(customOverride = null) {
       })
       .catch(() => {});
   } catch (err) {
+    stopLoadProgress();
     currentChat.messages[aiIndex] = {
       role: 'ai',
       error: err.message || 'حدث خطأ أثناء التصميم — حاول مرة أخرى.',
@@ -3973,6 +4388,7 @@ async function handleSend(customOverride = null) {
       model: modelId,
     };
   } finally {
+    stopLoadProgress();
     isGenerating = false;
     $('#sendBtn').disabled = false;
     renderThread();
