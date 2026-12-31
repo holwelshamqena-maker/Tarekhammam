@@ -39,9 +39,17 @@ const GEMINI_TEXT_MODELS = [
   'gemini-3.5-flash-lite',
 ].filter(Boolean);
 
+const FONT_STYLE_DIRECTIONS = {
+  'mateen-hacen': 'EXACT ARABIC PHOTOSHOP FONT STYLE — AL-MATEEN (الخط المتين) & HACEN FAMILY (خطوط الهاكن: Hacen Promoter / Hacen Tunisia / Hacen Liner): Ultra-thick, heavy, chunky Egyptian Photoshop flex-banner & street-sign Arabic display lettering with super-bold uniform heavy strokes, sharp crisp geometric corners, solid bold letterforms, and maximum billboard legibility, styled with authentic Photoshop 3D Bevel & Emboss, metallic/glossy gradient fill, thick contrasting dark outer stroke, and deep drop shadow.',
+  'noto-kufi': 'EXACT ARABIC PHOTOSHOP FONT STYLE — NOTO KUFI ARABIC BLACK / BOLD (خط نوتو كوفي عربي): Ultra-clean, thick modern geometric Kufi Arabic display typography with crisp straight rectangular strokes, strong horizontal baseline alignment, balanced square dots, razor-sharp modern terminals, and heavy ExtraBold/Black weight (800-900) — sleek Cairo/Dubai executive Photoshop branding with crisp emboss & shadow.',
+  'sultan-bold': 'EXACT ARABIC PHOTOSHOP FONT STYLE — SULTAN BOLD (خط سلطان بولد): Authoritative, thick, bold commercial Arabic print & corporate headline typography with strong confident heavy stroke weight, smooth graceful curves, refined modern-classic terminals, and commanding executive clarity — styled in Adobe Photoshop with crisp glossy highlights, subtle 3D bevel, and high-contrast stroke.',
+  'thuluth-ornate': 'EXACT ARABIC PHOTOSHOP FONT STYLE — ORNATE ROYAL ARABIC THULUTH CALLIGRAPHY (خط الثلث المزخرف بالتشكيل): Masterpiece interlocking royal Arabic Thuluth calligraphy with thick majestic calligraphic strokes, graceful sweeping curves, authentic decorative Arabic tashkeel/diacritics & refined calligraphic ornaments (تشكيل وزخارف خط الثلث), sculpted in 3D 24K brushed gold-foil Adobe Photoshop Layer Styles with dramatic specular shine, thick dark contour rim, and deep drop shadow.',
+  'dg-3asomy': 'EXACT ARABIC PHOTOSHOP FONT STYLE — DG 3ASOMY (خط عصومي DG 3asomy): Trendy, super-chunky, thick rounded-modern Egyptian commercial & shopfront Photoshop display lettering with plump heavy letterforms, smooth curved playful terminals, bold contemporary character, and punchy 3D glossy Photoshop sticker/bevel effects with thick double outline stroke and vibrant drop shadow.',
+  'hanimation': 'EXACT ARABIC PHOTOSHOP FONT STYLE — HANIMATION ARABIC (خط هانيميشن عربي Hanimation Arabic): Bold, dynamic, ultra-modern stylized Egyptian advertising & brochure Photoshop display lettering with thick expressive strokes, crisp angular-curved contemporary flair, energetic commercial rhythm, and glossy 3D Photoshop gradient + heavy outer stroke + luminous glow.',
+};
+
 const PHOTOSHOP_TYPOGRAPHY_LOCK_COMMERCIAL = [
   'ADOBE PHOTOSHOP MODERN ARABIC TYPOGRAPHY MANDATE:',
-  'Render the main Arabic brand/shop headline in ULTRA-THICK, EXTRA-HEAVY MODERN COMMERCIAL ARABIC DISPLAY LETTERING (chunky contemporary Photoshop advertising style like Cairo Black 900, Changa ExtraBold, Lalezar, or bold modern geometric Kufi/advertising calligraphy).',
   'STRICTLY FORBIDDEN: NEVER use thin, skinny, fragile, spindly, outdated traditional Naskh, or plain unstyled computer Arial/Times Arabic fonts!',
   'Apply authentic high-end Adobe Photoshop PSD Layer Styles to the main Arabic headline: sculpted 3D bevel & emboss depth, glossy metallic gold/chrome or luminous gradient fill, thick contrasting outer stroke/outline, crisp specular shine, and rich grounded drop shadow so the headline commands instant billboard attention.',
   'Organize secondary services, taglines, addresses, and phone numbers in sleek modern rounded glass/metallic pill badges or structured agency ribbon bars with clean vector icons (WhatsApp/phone/location) — never raw plain thin text floating on an empty background.',
@@ -50,17 +58,18 @@ const PHOTOSHOP_TYPOGRAPHY_LOCK_COMMERCIAL = [
 
 const PHOTOSHOP_TYPOGRAPHY_LOCK_RX = [
   'ADOBE PHOTOSHOP MODERN MEDICAL TYPOGRAPHY MANDATE:',
-  'Render the doctor name in thick, authoritative MODERN GEOMETRIC ARABIC DISPLAY TYPOGRAPHY (Cairo Black 900 / Tajawal ExtraBold style — NEVER thin outdated computer Naskh fonts), with crisp clean hierarchy in the top header and neat structured clinic footer bar, while keeping the central ~65% prescription area pure bright unobstructed white with a crisp "Rx" mark and ultra-faint medical watermark.',
+  'Render the doctor name in thick, authoritative MODERN ARABIC DISPLAY TYPOGRAPHY (NEVER thin outdated computer Naskh fonts), with crisp clean hierarchy in the top header and neat structured clinic footer bar, while keeping the central ~65% prescription area pure bright unobstructed white with a crisp "Rx" mark and ultra-faint medical watermark.',
 ].join(' ');
 
 function enforcePhotoshopTypography(promptStr, input) {
   const base = String(promptStr || '').trim();
   if (!base) return base;
+  const fontDirective = FONT_STYLE_DIRECTIONS[input.fontStyle] || FONT_STYLE_DIRECTIONS['mateen-hacen'];
   if (input.isEdit) {
-    return `${base} Match or elevate any added/edited Arabic text to thick, bold modern Adobe Photoshop commercial Arabic display lettering (Cairo Black / Changa ExtraBold style with matching stroke, bevel, and drop shadow — NEVER thin plain system Arabic fonts).`;
+    return `${base} ${fontDirective} Match or elevate any added/edited Arabic text to thick, bold modern Adobe Photoshop commercial Arabic display lettering (NEVER thin plain system Arabic fonts).`;
   }
   const lock = input.productType === 'rx' ? PHOTOSHOP_TYPOGRAPHY_LOCK_RX : PHOTOSHOP_TYPOGRAPHY_LOCK_COMMERCIAL;
-  return `${base} ${lock}`;
+  return `${base} ${fontDirective} ${lock}`;
 }
 
 const PRODUCT_DIRECTIONS = {
@@ -196,6 +205,7 @@ async function enhancePrintPromptsWithGemini(apiKey, input, refs) {
 
   const prod = PRODUCT_DIRECTIONS[input.productType] || PRODUCT_DIRECTIONS.sign;
   const styleGuide = STYLE_DIRECTIONS[input.styleKey] || STYLE_DIRECTIONS['agency-3d'];
+  const fontGuide = FONT_STYLE_DIRECTIONS[input.fontStyle] || FONT_STYLE_DIRECTIONS['mateen-hacen'];
   const sizeNote = input.sizeLabel || `${input.aspectW}:${input.aspectH}`;
   const historyNote = input.historySummary
     ? `Recent conversation context:\n${input.historySummary}\n`
@@ -218,6 +228,7 @@ async function enhancePrintPromptsWithGemini(apiKey, input, refs) {
     `EXACT TARGET PRINT DIMENSIONS: ${sizeNote} (aspect ratio ${input.aspectW}:${input.aspectH})`,
     `PRODUCT DESIGN SPECIFICATION: ${prod.guide}`,
     !input.isEdit ? `CHOSEN AGENCY VISUAL STYLE: ${styleGuide}` : '',
+    `CHOSEN ARABIC PHOTOSHOP FONT STYLE: ${fontGuide}`,
     input.isEdit
       ? `IN-DESIGN EDIT MODE: Modify the attached flat print design directly inside the artwork according to: ${input.prompt}`
       : `NEW PRINT DESIGN REQUEST: ${input.prompt}`,
@@ -229,7 +240,7 @@ async function enhancePrintPromptsWithGemini(apiKey, input, refs) {
     '',
     'CRITICAL PHOTOSHOP CRAFT RULES:',
     '- OUTPUT MUST BE A FLAT 2D FULL-BLEED PRINT FILE filling 100% of the canvas edge-to-edge — NEVER render paper shadows, tilted perspective, hands holding the card, wooden desks, or storefront buildings!',
-    '- MODERN PHOTOSHOP ARABIC TYPOGRAPHY (TOP PRIORITY): Explicitly describe the main Arabic headline in ULTRA-THICK, EXTRA-HEAVY modern commercial Arabic display lettering (chunky Cairo Black 900 / Changa ExtraBold / Lalezar / modern bold geometric Kufi or heavy 3D advertising calligraphy) styled with real Adobe Photoshop Layer Styles (3D Bevel & Emboss, glossy gold/metallic or luminous white fill, bold dark contrasting outer stroke, specular sheen, deep drop shadow). Explicitly FORBID thin, skinny, traditional Naskh or plain computer fonts!',
+    '- MODERN PHOTOSHOP ARABIC TYPOGRAPHY (TOP PRIORITY): Explicitly follow the CHOSEN ARABIC PHOTOSHOP FONT STYLE above for the main Arabic headline (e.g. Al-Mateen / Hacen / Noto Kufi Arabic Black / Sultan Bold / Ornate Royal Thuluth with tashkeel / DG 3asomy / Hanimation Arabic) styled with authentic Adobe Photoshop Layer Styles (3D Bevel & Emboss, glossy gold/metallic or luminous fill, bold dark contrasting outer stroke, specular sheen, deep drop shadow). Explicitly FORBID thin, skinny, traditional Naskh or plain computer fonts!',
     '- ARABIC TEXT FIDELITY: Keep EVERY Arabic business name, doctor name, specialty, slogan, offer, address, and phone number requested by the user VERBATIM in Arabic inside double quotes (do NOT translate Arabic names/copy to English). Put services & phone numbers in sleek rounded pill badges or stylish agency strips with crisp icons.',
     '- RICH COMPOSITING: Describe specific volumetric lighting, smooth luxury multi-stop gradients, dynamic curved graphic ribbons/sweeps, subtle bokeh/light flares, and ultra-sharp studio-lit product/business imagery blended seamlessly.',
     '- For روشتة طبيب (doctor prescription): MUST keep the large center body clean, bright white and writable (at least 60% clear white space with only a very subtle faint watermark), with modern thick-typography medical header on top and clinic contact bar on bottom.',
@@ -695,9 +706,10 @@ module.exports = async (req, res) => {
   const preserveMode = body.preserveMode === 'balanced' ? 'balanced' : 'strict';
   const regionHint = String(body.regionHint || '').trim().slice(0, 300);
   const styleKey = STYLE_DIRECTIONS[body.styleKey] ? body.styleKey : 'agency-3d';
+  const fontStyle = FONT_STYLE_DIRECTIONS[body.fontStyle] ? body.fontStyle : 'mateen-hacen';
   const historySummary = String(body.historySummary || '').trim().slice(0, 1200);
 
-  const input = { prompt, productType, aspectW, aspectH, sizeLabel, count, isEdit, preserveMode, regionHint, styleKey, historySummary };
+  const input = { prompt, productType, aspectW, aspectH, sizeLabel, count, isEdit, preserveMode, regionHint, styleKey, fontStyle, historySummary };
 
   const enhancedResult = await enhancePrintPromptsWithGemini(
     (process.env.GEMINI_API_KEY || '').trim(),

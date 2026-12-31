@@ -8,7 +8,7 @@
 <meta name="description" content="منصة مطبعة طارق أبوهمام (م / إسلام أبوهمام) لتصميم اليافطات والكروت الشخصية وروشتات الأطباء والفولدرات والبروشورات بالذكاء الاصطناعي بمقاسات طباعة مضبوطة وحفظ سحابي للمشروعات القديمة.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=Aref+Ruqaa:wght@700&family=Cairo:wght@400;600;700;800;900&family=Changa:wght@600;700;800&family=Lalezar&family=Marhey:wght@600;700&family=Reem+Kufi:wght@600;700&family=Tajawal:wght@500;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=Aref+Ruqaa:wght@700&family=Cairo:wght@400;600;700;800;900&family=Changa:wght@600;700;800&family=Lalezar&family=Marhey:wght@600;700&family=Noto+Kufi+Arabic:wght@700;800;900&family=Reem+Kufi:wght@600;700&family=Tajawal:wght@500;700;800&display=swap" rel="stylesheet">
 <script src="https://js.puter.com/v2/" defer></script>
 <style>
 :root{
@@ -908,6 +908,16 @@ body{overflow:hidden}
           <button type="button" class="style-pill" data-style="promo-bold">⚡ عروض وخصومات</button>
           <button type="button" class="style-pill" data-style="minimal-modern">🎨 عصري بسيط</button>
         </div>
+
+        <div class="style-bar" id="fontBar" aria-label="خطوط الفوتوشوب العربية الحديثة">
+          <span class="style-bar-lbl">خط الفوتوشوب:</span>
+          <button type="button" class="style-pill active" data-font="mateen-hacen">🏛 المتين &amp; هاكن</button>
+          <button type="button" class="style-pill" data-font="noto-kufi">📐 Noto Kufi Arabic</button>
+          <button type="button" class="style-pill" data-font="sultan-bold">👑 Sultan Bold</button>
+          <button type="button" class="style-pill" data-font="thuluth-ornate">✨ ثلث مزخرف</button>
+          <button type="button" class="style-pill" data-font="dg-3asomy">🎨 DG 3asomy</button>
+          <button type="button" class="style-pill" data-font="hanimation">⚡ Hanimation</button>
+        </div>
       </div>
     </div>
   </main>
@@ -1106,7 +1116,8 @@ service cloud.firestore {
           <option value="center">وسط التصميم</option>
         </select>
         <select id="lbeFont" class="lbe-select" title="الخط العربي">
-          <option value="Cairo" selected>خط Cairo Black العريض</option>
+          <option value="Noto Kufi Arabic" selected>خط Noto Kufi Arabic العريض</option>
+          <option value="Cairo">خط Cairo Black العريض</option>
           <option value="Lalezar">خط Lalezar الإعلاني الضخم</option>
           <option value="Changa">خط Changa الهندسي العريض</option>
           <option value="Reem Kufi">خط Reem Kufi الكوفي الحديث</option>
@@ -1737,6 +1748,13 @@ function updateSizeUI() {
   });
 }
 
+let selectedFontStyle = 'mateen-hacen';
+function selectFontStyle(fontKey) {
+  if (!fontKey) return;
+  selectedFontStyle = fontKey;
+  $$('#fontBar .style-pill').forEach(b => b.classList.toggle('active', b.dataset.font === fontKey));
+}
+
 function selectStyle(styleKey) {
   if (!STYLE_DIRECTIONS[styleKey]) return;
   selectedStyle = styleKey;
@@ -1755,6 +1773,7 @@ function selectProduct(prodKey, customSize = null) {
 
 $$('.prod-pill').forEach(p => { p.onclick = () => selectProduct(p.dataset.product); });
 $$('#styleBar .style-pill').forEach(b => { b.onclick = () => selectStyle(b.dataset.style); });
+$$('#fontBar .style-pill').forEach(b => { b.onclick = () => selectFontStyle(b.dataset.font); });
 $('#sizeTrigger').onclick = e => { e.stopPropagation(); $('#sizePopover').classList.toggle('open'); };
 $('#closeSizePop').onclick = () => $('#sizePopover').classList.remove('open');
 document.addEventListener('click', e => {
@@ -3206,6 +3225,7 @@ async function generateViaServer(userText, product, spec, count, isEdit, inputIm
       preserveMode: editOptions?.preserveMode || 'strict',
       regionHint: editOptions?.regionHint || '',
       styleKey: selectedStyle,
+      fontStyle: selectedFontStyle,
       historySummary,
       references: shrunkRefs,
       markup: markup || undefined,
