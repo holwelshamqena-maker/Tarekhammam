@@ -53,12 +53,13 @@ const PHOTOSHOP_TYPOGRAPHY_LOCK_COMMERCIAL = [
   'STRICTLY FORBIDDEN: NEVER use thin, skinny, fragile, spindly, outdated traditional Naskh, or plain unstyled computer Arial/Times Arabic fonts!',
   'Apply authentic high-end Adobe Photoshop PSD Layer Styles to the main Arabic headline: sculpted 3D bevel & emboss depth, glossy metallic gold/chrome or luminous gradient fill, thick contrasting outer stroke/outline, crisp specular shine, and rich grounded drop shadow so the headline commands instant billboard attention.',
   'Organize secondary services, taglines, addresses, and phone numbers in sleek modern rounded glass/metallic pill badges or structured agency ribbon bars with clean vector icons (WhatsApp/phone/location) — never raw plain thin text floating on an empty background.',
+  'MANDATORY PRINT SAFE ZONE (ZERO EDGE CROPPING): Keep ALL Arabic headlines, words, letters, icons, badges, and phone numbers strictly INSIDE the central 76%–80% inner safe frame — leave a generous clear 10–12% empty breathing margin from ALL FOUR outer borders (left, right, top, and bottom)! NEVER let any first/last Arabic letter, badge edge, or phone digit touch or get clipped by the canvas border; only the background gradient/ribbons extend edge-to-edge.',
   'Maintain elite Cairo/Dubai advertising agency Photoshop compositing: volumetric studio spotlights, dramatic depth separation, subtle lens flares/bokeh, dynamic sweeping graphic curves, and ultra-sharp photorealistic commercial imagery. Strictly flat 2D full-bleed press-ready artwork filling 100% edge-to-edge (ZERO 3D wall/desk/table mockup perspective).',
 ].join(' ');
 
 const PHOTOSHOP_TYPOGRAPHY_LOCK_RX = [
   'ADOBE PHOTOSHOP MODERN MEDICAL TYPOGRAPHY MANDATE:',
-  'Render the doctor name in thick, authoritative MODERN ARABIC DISPLAY TYPOGRAPHY (NEVER thin outdated computer Naskh fonts), with crisp clean hierarchy in the top header and neat structured clinic footer bar, while keeping the central ~65% prescription area pure bright unobstructed white with a crisp "Rx" mark and ultra-faint medical watermark.',
+  'Render the doctor name in thick, authoritative MODERN ARABIC DISPLAY TYPOGRAPHY (NEVER thin outdated computer Naskh fonts), with crisp clean hierarchy in the top header and neat structured clinic footer bar, keeping at least 10% safe inner padding from all four outer borders so zero letters are ever clipped, while keeping the central ~65% prescription area pure bright unobstructed white with a crisp "Rx" mark and ultra-faint medical watermark.',
 ].join(' ');
 
 function enforcePhotoshopTypography(promptStr, input) {
@@ -488,6 +489,22 @@ function friendlyOpenRouterError(status, msg) {
   return `خطأ من OpenRouter (${status}): ${m.slice(0, 220) || 'تعذر توليد التصميم'}`;
 }
 
+function computeExactOpenRouterSize(aspectW, aspectH) {
+  const w = Math.max(1, Number(aspectW) || 1);
+  const h = Math.max(1, Number(aspectH) || 1);
+  const ratio = Math.min(3, Math.max(1 / 3, w / h));
+  const maxLong = 1536;
+  let pxW, pxH;
+  if (ratio >= 1) {
+    pxW = maxLong;
+    pxH = Math.max(512, Math.round((maxLong / ratio) / 16) * 16);
+  } else {
+    pxH = maxLong;
+    pxW = Math.max(512, Math.round((maxLong * ratio) / 16) * 16);
+  }
+  return `${pxW}x${pxH}`;
+}
+
 async function generateViaOpenRouterServer(apiKey, promptText, dims, refs, opts = {}) {
   const baseUrl = (process.env.OPENROUTER_BASE_URL || 'https://openrouter.ai/api/v1').trim().replace(/\/+$/, '');
   const tier = opts.tier === 'pro' ? 'pro' : 'standard';
@@ -499,6 +516,9 @@ async function generateViaOpenRouterServer(apiKey, promptText, dims, refs, opts 
     ? (process.env.OPENROUTER_PRO_QUALITY || 'high').trim()
     : (process.env.OPENROUTER_IMAGE_QUALITY || 'high').trim();
 
+  const exactW = Number(opts.aspectW) || dims.width;
+  const exactH = Number(opts.aspectH) || dims.height;
+
   const modelsToTry = [primaryModel];
   if (fallbackModel && fallbackModel !== primaryModel) {
     modelsToTry.push(fallbackModel);
@@ -508,13 +528,17 @@ async function generateViaOpenRouterServer(apiKey, promptText, dims, refs, opts 
   for (const model of modelsToTry) {
     const isGptImage = /^openai\/gpt-image/i.test(model);
     const isGeminiModel = /^google\/gemini/i.test(model);
-    const buildPayload = (includeMarkup) => {
+    const buildPayload = (includeMarkup, useExplicitSize) => {
       const payload = {
         model,
         prompt: promptText.slice(0, 3800),
         n: 1,
-        aspect_ratio: mapToOpenRouterAspectRatio(dims.width, dims.height, model),
       };
+      if (isGptImage && useExplicitSize) {
+        payload.size = computeExactOpenRouterSize(exactW, exactH);
+      } else {
+        payload.aspect_ratio = mapToOpenRouterAspectRatio(exactW, exactH, model);
+      }
       if (isGptImage && quality) {
         payload.quality = quality;
       } else if (isGeminiModel) {
@@ -535,7 +559,7 @@ async function generateViaOpenRouterServer(apiKey, promptText, dims, refs, opts 
       return payload;
     };
 
-    const sendReq = async (includeMarkup) => fetch(`${baseUrl}/images`, {
+    const sendReq = async (includeMarkup, useExplicitSize) => fetch(`${baseUrl}/images`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -543,17 +567,27 @@ async function generateViaOpenRouterServer(apiKey, promptText, dims, refs, opts 
         'HTTP-Referer': 'https://holwelshamqena-maker.github.io/Tarekhammam/',
         'X-Title': 'Matbaa Tarek Abohammam AI Studio',
       },
-      body: JSON.stringify(buildPayload(includeMarkup)),
+      body: JSON.stringify(buildPayload(includeMarkup, useExplicitSize)),
       signal: AbortSignal.timeout(54000),
     });
 
     try {
       const wantMarkup = Boolean(opts.markupDataUrl && refs && refs.length > 0 && /gpt-image-2\.6/i.test(model));
-      let r = await sendReq(wantMarkup);
+      let useSize = isGptImage;
+      let useMarkup = wantMarkup;
+      let r = await sendReq(useMarkup, useSize);
       let j = await r.json().catch(() => null);
-      if (!r.ok && wantMarkup && r.status === 400) {
-        r = await sendReq(false);
-        j = await r.json().catch(() => null);
+      if (!r.ok && r.status === 400 && (useMarkup || useSize)) {
+        if (useMarkup) {
+          useMarkup = false;
+          r = await sendReq(useMarkup, useSize);
+          j = await r.json().catch(() => null);
+        }
+        if (!r.ok && r.status === 400 && useSize) {
+          useSize = false;
+          r = await sendReq(useMarkup, useSize);
+          j = await r.json().catch(() => null);
+        }
       }
       if (!r.ok) {
         const rawMsg = j?.error?.message || j?.message || `HTTP ${r.status}`;
@@ -746,7 +780,7 @@ module.exports = async (req, res) => {
   ) ? 'pro' : 'standard';
   const parsedMarkup = parseDataUrl(body.markup);
   const markupDataUrl = parsedMarkup ? `data:${parsedMarkup.mime};base64,${parsedMarkup.data}` : '';
-  const openrouterOpts = { tier: requestedTier, isEdit, preserveMode, markupDataUrl };
+  const openrouterOpts = { tier: requestedTier, isEdit, preserveMode, markupDataUrl, aspectW, aspectH };
 
   let openrouterAttempted = false;
   let openrouterErr = '';
