@@ -268,10 +268,10 @@ body{overflow:hidden}
   display:grid;place-items:center;padding:12px;
 }
 .banner-frame{
-  width:100%;max-height:500px;overflow:hidden;border-radius:6px;background:#fff;
+  width:100%;max-height:500px;overflow:hidden;border-radius:6px;background:#0f172a;
   box-shadow:0 8px 28px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;
 }
-.banner-frame img{width:100%;height:100%;object-fit:cover;display:block}
+.banner-frame img{width:100%;height:100%;object-fit:contain;display:block}
 .spec-strip{
   padding:7px 12px;background:var(--sidebar);border-top:1px solid var(--line);
   display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
@@ -1297,8 +1297,9 @@ service cloud.firestore {
 
     <div class="lb-bar">
       <button type="button" class="lb-btn ok" id="lbToggleEditor">+ إضافة نص / رقم (مجاني ∞)</button>
-      <button type="button" class="lb-btn active" id="lbFitCover">ملء المقاس</button>
+      <button type="button" class="lb-btn active" id="lbFitSmart">بدون قص (ذكي)</button>
       <button type="button" class="lb-btn" id="lbFitContain">احتواء كامل</button>
+      <button type="button" class="lb-btn" id="lbFitCover">ملء (قص)</button>
       <button type="button" class="lb-btn primary" id="lbPng">تنزيل PNG بالمقاس المضبوط ↓</button>
       <button type="button" class="lb-btn" id="lbJpg">JPG</button>
       <button type="button" class="lb-btn" id="lbEdit">تعديل بالذكاء الاصطناعي ✎</button>
@@ -1727,7 +1728,7 @@ function wrapCanvasText(ctx, text, maxW) {
   return lines;
 }
 
-async function renderExactPrintCanvas(src, spec, fit = 'cover', targetCanvas = null, stamp = null) {
+async function renderExactPrintCanvas(src, spec, fit = 'smart', targetCanvas = null, stamp = null) {
   const m = computeExportMetrics(spec);
   if (stamp && stamp.text && document.fonts && document.fonts.ready) {
     try { await document.fonts.ready; } catch {}
@@ -1746,16 +1747,48 @@ async function renderExactPrintCanvas(src, spec, fit = 'cover', targetCanvas = n
   ctx.fillStyle = '#ffffff';
   ctx.fillRect(0, 0, m.pxW, m.pxH);
 
-  if (fit === 'contain') {
+  if (fit === 'cover') {
+    const scale = Math.max(m.pxW / im.naturalWidth, m.pxH / im.naturalHeight);
+    const sw = m.pxW / scale;
+    const sh = m.pxH / scale;
+    ctx.drawImage(im, (im.naturalWidth - sw) / 2, (im.naturalHeight - sh) / 2, sw, sh, 0, 0, m.pxW, m.pxH);
+  } else if (fit === 'contain') {
     const scale = Math.min(m.pxW / im.naturalWidth, m.pxH / im.naturalHeight);
     const dw = Math.round(im.naturalWidth * scale);
     const dh = Math.round(im.naturalHeight * scale);
     ctx.drawImage(im, 0, 0, im.naturalWidth, im.naturalHeight, Math.round((m.pxW - dw) / 2), Math.round((m.pxH - dh) / 2), dw, dh);
   } else {
-    const scale = Math.max(m.pxW / im.naturalWidth, m.pxH / im.naturalHeight);
-    const sw = m.pxW / scale;
-    const sh = m.pxH / scale;
-    ctx.drawImage(im, (im.naturalWidth - sw) / 2, (im.naturalHeight - sh) / 2, sw, sh, 0, 0, m.pxW, m.pxH);
+    // Zero-Crop Smart Fit (default): NEVER slices off Arabic letters or icons at the edges!
+    const imgRatio = im.naturalWidth / Math.max(1, im.naturalHeight);
+    const targetRatio = m.pxW / Math.max(1, m.pxH);
+    const ratioDiff = Math.abs(imgRatio - targetRatio) / Math.max(0.01, targetRatio);
+
+    if (ratioDiff <= 0.06) {
+      // Virtually identical ratio -> clean full-bleed draw with 0% cropped pixels
+      ctx.drawImage(im, 0, 0, im.naturalWidth, im.naturalHeight, 0, 0, m.pxW, m.pxH);
+    } else {
+      // Different aspect ratio -> draw 100% uncropped artwork centered + seamless blurred edge extension in outer bleed strips
+      const scale = Math.min(m.pxW / im.naturalWidth, m.pxH / im.naturalHeight);
+      const dw = Math.round(im.naturalWidth * scale);
+      const dh = Math.round(im.naturalHeight * scale);
+      const dx = Math.round((m.pxW - dw) / 2);
+      const dy = Math.round((m.pxH - dh) / 2);
+      const edgePx = Math.max(4, Math.min(12, Math.round(Math.min(im.naturalWidth, im.naturalHeight) * 0.015)));
+
+      ctx.save();
+      try { ctx.filter = 'blur(14px)'; } catch {}
+      if (dx > 0) {
+        ctx.drawImage(im, 0, 0, edgePx, im.naturalHeight, -16, -16, dx + 24, m.pxH + 32);
+        ctx.drawImage(im, im.naturalWidth - edgePx, 0, edgePx, im.naturalHeight, dx + dw - 8, -16, m.pxW - (dx + dw) + 24, m.pxH + 32);
+      }
+      if (dy > 0) {
+        ctx.drawImage(im, 0, 0, im.naturalWidth, edgePx, -16, -16, m.pxW + 32, dy + 24);
+        ctx.drawImage(im, 0, im.naturalHeight - edgePx, im.naturalWidth, edgePx, -16, dy + dh - 8, m.pxW + 32, m.pxH - (dy + dh) + 24);
+      }
+      ctx.restore();
+
+      ctx.drawImage(im, 0, 0, im.naturalWidth, im.naturalHeight, dx, dy, dw, dh);
+    }
   }
 
   // Optional 100% Free Unlimited Arabic Text Stamp (zero AI credits!)
@@ -1838,7 +1871,7 @@ async function renderExactPrintCanvas(src, spec, fit = 'cover', targetCanvas = n
   return { canvas: c, metrics: m };
 }
 
-async function downloadExactPrintFile(src, spec, product = 'sign', format = 'png', fit = 'cover', stamp = null) {
+async function downloadExactPrintFile(src, spec, product = 'sign', format = 'png', fit = 'smart', stamp = null) {
   try {
     const { canvas, metrics } = await renderExactPrintCanvas(src, spec, fit, null, stamp);
     const mime = format === 'jpg' ? 'image/jpeg' : 'image/png';
@@ -2174,7 +2207,7 @@ function renderArchiveModal() {
     dlBtn.className = 'ba-btn';
     dlBtn.textContent = 'تنزيل PNG ↓';
     dlBtn.disabled = !thumb;
-    dlBtn.onclick = () => { if (thumb) downloadExactPrintFile(thumb, spec, chat.product || 'sign', 'png', 'cover'); };
+    dlBtn.onclick = () => { if (thumb) downloadExactPrintFile(thumb, spec, chat.product || 'sign', 'png', 'smart'); };
 
     btns.append(openBtn, dlBtn);
     card.append(th, info, btns);
@@ -2955,13 +2988,14 @@ async function renderLightbox() {
     const stamp = getLightboxStamp();
     const { metrics } = await renderExactPrintCanvas(activeLightbox.src, activeLightbox.spec, activeLightbox.fit, $('#lbCanvas'), stamp);
     $('#lbMeta').textContent = `${PRODUCTS[activeLightbox.product]?.label || 'تصميم'} • ${metrics.shortLabel} • ${metrics.pxW} × ${metrics.pxH} px • ${metrics.effectiveDpi} DPI`;
+    $('#lbFitSmart')?.classList.toggle('active', activeLightbox.fit === 'smart');
     $('#lbFitCover').classList.toggle('active', activeLightbox.fit === 'cover');
     $('#lbFitContain').classList.toggle('active', activeLightbox.fit === 'contain');
   } catch {}
 }
 
 function openLightbox(src, product, spec, openTextEditor = false, initialText = '') {
-  activeLightbox = { src, product: product || selectedProduct, spec: spec ? { ...spec } : { ...currentSpec }, fit: 'cover' };
+  activeLightbox = { src, product: product || selectedProduct, spec: spec ? { ...spec } : { ...currentSpec }, fit: 'smart' };
   $('#lbeText').value = initialText || '';
   $('#lbEditor').classList.toggle('open', Boolean(openTextEditor || initialText));
   $('#lightbox').classList.add('open');
@@ -2978,6 +3012,7 @@ $('#lbToggleEditor').onclick = () => {
 ['#lbeText', '#lbeSize'].forEach(s => $(s).addEventListener('input', renderLightbox));
 ['#lbePos', '#lbeFont', '#lbeBg', '#lbeColor'].forEach(s => $(s).addEventListener('change', renderLightbox));
 
+$('#lbFitSmart').onclick = () => { if (activeLightbox) { activeLightbox.fit = 'smart'; renderLightbox(); } };
 $('#lbFitCover').onclick = () => { if (activeLightbox) { activeLightbox.fit = 'cover'; renderLightbox(); } };
 $('#lbFitContain').onclick = () => { if (activeLightbox) { activeLightbox.fit = 'contain'; renderLightbox(); } };
 $('#lbPng').onclick = () => { if (activeLightbox) downloadExactPrintFile(activeLightbox.src, activeLightbox.spec, activeLightbox.product, 'png', activeLightbox.fit, getLightboxStamp()); };
@@ -3224,13 +3259,13 @@ function renderThread() {
             jpgBtn.type = 'button';
             jpgBtn.className = 'ba-btn';
             jpgBtn.textContent = 'JPG';
-            jpgBtn.onclick = () => downloadExactPrintFile(src, spec, msg.product, 'jpg', 'cover');
+            jpgBtn.onclick = () => downloadExactPrintFile(src, spec, msg.product, 'jpg', 'smart');
 
             const pngBtn = document.createElement('button');
             pngBtn.type = 'button';
             pngBtn.className = 'ba-btn primary';
             pngBtn.textContent = 'تنزيل PNG بالمقاس المضبوط ↓';
-            pngBtn.onclick = () => downloadExactPrintFile(src, spec, msg.product, 'png', 'cover');
+            pngBtn.onclick = () => downloadExactPrintFile(src, spec, msg.product, 'png', 'smart');
 
             rightG.append(jpgBtn, pngBtn);
             acts.append(leftG, rightG);
@@ -4016,7 +4051,7 @@ async function generateInstantPrintLayouts(userText, product, spec, count, input
   if (inputImages && inputImages.length > 0) {
     const stampText = extractStampText(userText);
     const stampPos = detectStampPosition(userText);
-    const { canvas } = await renderExactPrintCanvas(inputImages[0], spec, 'cover', null, {
+    const { canvas } = await renderExactPrintCanvas(inputImages[0], spec, 'smart', null, {
       text: stampText,
       pos: stampPos,
       font: 'Cairo',
