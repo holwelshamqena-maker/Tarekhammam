@@ -307,8 +307,32 @@ body{overflow:hidden}
   background-size:220% 100%;animation:shimmer 1.5s infinite;
 }
 @keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
-.loading-status{position:relative;z-index:1;font-size:13px;font-weight:700;color:var(--ink-2);padding:0 16px;text-align:center}
-.loading-sub{position:relative;z-index:1;font-size:11.5px;color:var(--muted)}
+.loading-status{position:relative;z-index:1;font-size:13.5px;font-weight:800;color:var(--ink);padding:0 16px;text-align:center}
+.loading-sub{position:relative;z-index:1;font-size:11.5px;color:var(--muted);text-align:center;padding:0 12px}
+.load-prog-wrap{
+  position:relative;z-index:1;width:min(390px,88%);display:flex;flex-direction:column;gap:7px;margin:4px 0;
+}
+.load-pct-row{
+  display:flex;align-items:baseline;justify-content:space-between;gap:10px;
+}
+.load-pct-num{
+  font-size:22px;font-weight:900;color:var(--brand);line-height:1;font-variant-numeric:tabular-nums;
+}
+.load-pct-rem{
+  font-size:11.5px;font-weight:700;color:var(--ink-2);font-variant-numeric:tabular-nums;
+}
+.load-bar-track{
+  width:100%;height:10px;border-radius:999px;background:rgba(15,23,42,.09);overflow:hidden;
+  box-shadow:inset 0 1px 2px rgba(0,0,0,.08);
+}
+.load-bar-fill{
+  height:100%;width:4%;border-radius:999px;
+  background:linear-gradient(90deg,var(--brand) 0%,#d97706 100%);
+  transition:width .25s ease-out;position:relative;
+}
+.load-eta{
+  font-size:11px;font-weight:700;color:var(--muted);text-align:center;font-variant-numeric:tabular-nums;
+}
 
 /* Bottom Composer */
 .composer-area{flex-shrink:0;padding:8px 16px max(12px,env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(255,255,255,0) 0%,#fff 20%);position:relative}
@@ -2878,6 +2902,16 @@ function renderThread() {
         loadCard.className = 'loading-card';
         loadCard.innerHTML = `
           <div class="loading-status" id="liveLoadStatus">${msg.loadingText || 'جاري تجهيز التصميم الجاهز للطباعة…'}</div>
+          <div class="load-prog-wrap">
+            <div class="load-pct-row">
+              <span class="load-pct-num" id="liveLoadPct">0%</span>
+              <span class="load-pct-rem" id="liveLoadRem">متبقي 100%</span>
+            </div>
+            <div class="load-bar-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="liveLoadTrack">
+              <div class="load-bar-fill" id="liveLoadBar" style="width:3%"></div>
+            </div>
+            <div class="load-eta" id="liveLoadEta">جاري الاتصال بمحرك التصميم…</div>
+          </div>
           <div class="loading-sub">${PRODUCTS[msg.product]?.label || 'تصميم'} • ${m.shortLabel} (${m.pxW}×${m.pxH} px • ${m.effectiveDpi} DPI)</div>
         `;
         body.appendChild(loadCard);
@@ -3009,6 +3043,126 @@ function getLatestGeneratedDesign() {
     }
   }
   return null;
+}
+
+const AVG_GEN_MS_KEY = 'tarek_print_avg_ms_v1';
+let loadProgState = null;
+
+function getExpectedGenMs(count = 1) {
+  const key = count >= 2 ? 'c2' : 'c1';
+  const fallback = count >= 2 ? 36000 : 26000;
+  try {
+    const saved = JSON.parse(localStorage.getItem(AVG_GEN_MS_KEY) || '{}');
+    const val = Number(saved[key]);
+    if (Number.isFinite(val) && val >= 8000 && val <= 58000) return val;
+  } catch {}
+  return fallback;
+}
+
+function recordActualGenMs(count, actualMs) {
+  if (!Number.isFinite(actualMs) || actualMs < 4000 || actualMs > 90000) return;
+  const key = count >= 2 ? 'c2' : 'c1';
+  try {
+    const saved = JSON.parse(localStorage.getItem(AVG_GEN_MS_KEY) || '{}');
+    const prev = getExpectedGenMs(count);
+    saved[key] = Math.round(prev * 0.65 + actualMs * 0.35);
+    localStorage.setItem(AVG_GEN_MS_KEY, JSON.stringify(saved));
+  } catch {}
+}
+
+function paintLoadProgress(pct, statusText, etaText) {
+  const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+  const rem = 100 - clamped;
+  const pctEl = $('#liveLoadPct');
+  const remEl = $('#liveLoadRem');
+  const barEl = $('#liveLoadBar');
+  const trkEl = $('#liveLoadTrack');
+  const etaEl = $('#liveLoadEta');
+  if (pctEl) pctEl.textContent = `${clamped}%`;
+  if (remEl) remEl.textContent = clamped >= 100 ? 'اكتمل ✓' : `متبقي ${rem}%`;
+  if (barEl) barEl.style.width = `${Math.max(3, clamped)}%`;
+  if (trkEl) trkEl.setAttribute('aria-valuenow', String(clamped));
+  if (statusText) setLiveLoadText(statusText);
+  if (etaEl && etaText !== undefined) etaEl.textContent = etaText;
+}
+
+function startLoadProgress(count = 1, isEdit = false) {
+  stopLoadProgress();
+  const expectedMs = getExpectedGenMs(count);
+  loadProgState = {
+    startedAt: Date.now(),
+    expectedMs,
+    count,
+    isEdit,
+    pct: 3,
+    floorPct: 3,
+    lockedText: '',
+    timer: null,
+  };
+  paintLoadProgress(
+    3,
+    isEdit ? 'جاري تجهيز التصميم الأصلي لتنفيذ التعديل…' : 'جاري تجهيز المقاسات وتوجيه خطوط الفوتوشوب…',
+    `الوقت المتوقع ~${Math.round(expectedMs / 1000)} ثانية`
+  );
+  loadProgState.timer = setInterval(() => {
+    if (!loadProgState) return;
+    const elapsedMs = Date.now() - loadProgState.startedAt;
+    const elapsedSec = Math.floor(elapsedMs / 1000);
+    const ratio = elapsedMs / Math.max(8000, loadProgState.expectedMs);
+    // Smooth asymptotic curve calibrated to real server duration, never falsely hits 100% early
+    const curvePct = 8 + 86 * (1 - Math.exp(-1.95 * ratio));
+    const nextPct = Math.min(94, Math.max(loadProgState.pct, loadProgState.floorPct, curvePct));
+    loadProgState.pct = nextPct;
+
+    let phaseTxt = loadProgState.lockedText;
+    if (!phaseTxt) {
+      if (nextPct < 24) {
+        phaseTxt = loadProgState.isEdit
+          ? 'جاري تحليل التعديل المطلوب على التصميم…'
+          : 'جاري تحليل الوصف وتجهيز خط الفوتوشوب العربي…';
+      } else if (nextPct < 58) {
+        phaseTxt = loadProgState.isEdit
+          ? 'جاري تعديل التصميم نفسه عبر الذكاء الاصطناعي…'
+          : 'جاري رسم التصميم وتأثيرات الـ 3D والإضاءة…';
+      } else if (nextPct < 84) {
+        phaseTxt = 'جاري ضبط الخطوط العربية والتفاصيل النهائية…';
+      } else {
+        phaseTxt = 'جاري إنهاء الصورة وتجهيز ملف الطباعة عالي الدقة…';
+      }
+    }
+
+    const remSec = Math.max(1, Math.round((loadProgState.expectedMs - elapsedMs) / 1000));
+    const etaTxt = elapsedMs < loadProgState.expectedMs
+      ? `مرّ ${elapsedSec} ث • المتبقي تقريباً ${remSec} ث`
+      : `مرّ ${elapsedSec} ث • جاري اللمسات الأخيرة…`;
+
+    paintLoadProgress(nextPct, phaseTxt, etaTxt);
+  }, 180);
+}
+
+function advanceLoadPhase(minPct, statusText = '') {
+  if (!loadProgState) {
+    if (statusText) setLiveLoadText(statusText);
+    return;
+  }
+  loadProgState.floorPct = Math.max(loadProgState.floorPct, minPct);
+  loadProgState.pct = Math.max(loadProgState.pct, minPct);
+  if (statusText) loadProgState.lockedText = statusText;
+  paintLoadProgress(loadProgState.pct, statusText || undefined);
+}
+
+function finishLoadProgress(serverDurationMs) {
+  if (!loadProgState) return;
+  const elapsedMs = Date.now() - loadProgState.startedAt;
+  recordActualGenMs(loadProgState.count, Number(serverDurationMs) || elapsedMs);
+  clearInterval(loadProgState.timer);
+  loadProgState = null;
+  paintLoadProgress(100, 'اكتمل التصميم بنجاح ✦', `تم في ${(elapsedMs / 1000).toFixed(1)} ثانية`);
+}
+
+function stopLoadProgress() {
+  if (loadProgState?.timer) clearInterval(loadProgState.timer);
+  loadProgState = null;
 }
 
 function setLiveLoadText(txt) {
@@ -3211,6 +3365,9 @@ async function generateViaServer(userText, product, spec, count, isEdit, inputIm
     .map(x => `- ${x.text}`)
     .join('\n');
 
+  advanceLoadPhase(12, isEdit ? 'جاري إرسال التصميم الأصلي لتنفيذ التعديل…' : 'جاري إرسال الطلب لمحرك التصميم الذكي…');
+  if (loadProgState) loadProgState.lockedText = '';
+
   const res = await fetch(API_BASE + '/api/generate', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -3233,6 +3390,7 @@ async function generateViaServer(userText, product, spec, count, isEdit, inputIm
       tier: isPro ? 'pro' : 'standard',
     }),
   });
+  advanceLoadPhase(96, 'جاري استلام ملف التصميم عالي الدقة…');
   const raw = await res.text();
   let data;
   try { data = JSON.parse(raw); } catch {
@@ -3243,7 +3401,7 @@ async function generateViaServer(userText, product, spec, count, isEdit, inputIm
     err.quotaExhausted = Boolean(data.quotaExhausted || res.status === 429);
     throw err;
   }
-  return { images: data.images, usedModel: data.model || serverModelKey, reply: data.reply || '' };
+  return { images: data.images, usedModel: data.model || serverModelKey, reply: data.reply || '', durationMs: data.durationMs };
 }
 
 function isOpenRouterByokConfig(cfg) {
@@ -3952,11 +4110,14 @@ async function handleSend(customOverride = null) {
   isGenerating = true;
   $('#sendBtn').disabled = true;
   renderThread();
+  startLoadProgress(count, isEdit);
 
   try {
-    const { images, usedModel, reply } = await generateDesignsWithFailover(
+    const { images, usedModel, reply, durationMs } = await generateDesignsWithFailover(
       text, product, spec, count, isEdit, modelId, inputImages, editOptions
     );
+    finishLoadProgress(durationMs);
+    await new Promise(r => setTimeout(r, 140));
     const m = computeExportMetrics(spec);
 
     const defaultReply = isEdit
@@ -3994,6 +4155,7 @@ async function handleSend(customOverride = null) {
       })
       .catch(() => {});
   } catch (err) {
+    stopLoadProgress();
     currentChat.messages[aiIndex] = {
       role: 'ai',
       error: err.message || 'حدث خطأ أثناء التصميم — حاول مرة أخرى.',
@@ -4002,6 +4164,7 @@ async function handleSend(customOverride = null) {
       model: modelId,
     };
   } finally {
+    stopLoadProgress();
     isGenerating = false;
     $('#sendBtn').disabled = false;
     renderThread();
