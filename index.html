@@ -502,7 +502,10 @@ body{overflow:hidden}
 }
 .lightbox.open{display:flex}
 .lb-wrap{max-width:1100px;width:100%;display:flex;flex-direction:column;gap:12px;align-items:center}
-.lb-wrap canvas{max-width:100%;max-height:74dvh;width:auto;height:auto;border-radius:10px;box-shadow:0 24px 64px rgba(0,0,0,.5);background:#fff}
+.lb-wrap canvas{max-width:100%;max-height:66dvh;width:auto;height:auto;border-radius:10px;box-shadow:0 24px 64px rgba(0,0,0,.5);background:#fff;touch-action:none}
+.lb-wrap canvas.draggable{cursor:grab}
+.lb-wrap canvas.dragging{cursor:grabbing}
+.lb-wrap canvas.eyedropper{cursor:crosshair}
 .lb-meta{color:#e2e8f0;font-size:12px;font-weight:700;text-align:center}
 .lb-bar{
   display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;
@@ -517,22 +520,39 @@ body{overflow:hidden}
 .lb-btn.active{background:var(--brand);border-color:var(--brand);color:#fff}
 .lb-btn.ok{background:#059669;border-color:#059669;color:#fff}
 .lb-editor{
-  width:min(860px,100%);background:#fff;border-radius:16px;padding:12px 14px;
+  width:min(920px,100%);background:#fff;border-radius:16px;padding:11px 14px;
   box-shadow:0 16px 40px rgba(0,0,0,.35);display:none;flex-direction:column;gap:8px;color:var(--ink);
+  max-height:36dvh;overflow-y:auto;
 }
 .lb-editor.open{display:flex}
+.lbe-tools{
+  display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding-bottom:7px;border-bottom:1px solid var(--line);
+}
+.lbe-tool-btn{
+  border:1px solid var(--line-strong);background:var(--sidebar);color:var(--ink);
+  border-radius:9px;padding:5px 10px;font:inherit;font-size:11.5px;font-weight:800;cursor:pointer;transition:.14s;
+  display:inline-flex;align-items:center;gap:5px;white-space:nowrap;
+}
+.lbe-tool-btn:hover{border-color:var(--brand-border);background:var(--brand-soft);color:var(--brand)}
+.lbe-tool-btn.active{border-color:var(--brand);background:var(--brand);color:#fff}
+.lbe-tool-btn.ok{border-color:#a7f3d0;background:var(--ok-soft);color:#065f46}
+.lbe-tool-btn.danger{border-color:#fecaca;background:#fef2f2;color:#b91c1c}
+.lbe-hint{font-size:11px;color:var(--muted);font-weight:700;margin-right:auto}
 .lbe-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .lbe-input{
-  flex:2;min-width:210px;padding:8px 11px;border:1px solid var(--line-strong);border-radius:10px;
+  flex:2;min-width:200px;padding:7px 11px;border:1px solid var(--line-strong);border-radius:10px;
   font:inherit;font-size:13px;font-weight:700;outline:none;
 }
 .lbe-input:focus{border-color:var(--brand)}
 .lbe-select{
-  padding:7px 9px;border:1px solid var(--line-strong);border-radius:9px;background:#fff;
+  padding:6px 9px;border:1px solid var(--line-strong);border-radius:9px;background:#fff;
   font:inherit;font-size:11.5px;font-weight:700;color:var(--ink);outline:none;
 }
-.lbe-range{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;color:var(--ink-2)}
-.lbe-range input{width:92px;accent-color:var(--brand)}
+.lbe-color{width:34px;height:30px;border:1px solid var(--line-strong);border-radius:8px;padding:2px;cursor:pointer;background:#fff}
+.lbe-range{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;color:var(--ink-2)}
+.lbe-range input{width:84px;accent-color:var(--brand)}
+.aie-fid-btn.free-active{border-color:#059669;background:var(--ok-soft)}
+.aie-fid-btn.free-active strong{color:#065f46}
 .free-chip-btn{
   border:1px solid #a7f3d0;background:var(--ok-soft);color:var(--ok);border-radius:10px;
   padding:5px 10px;font:inherit;font-size:11.5px;font-weight:800;cursor:pointer;transition:all .14s;
@@ -1220,6 +1240,17 @@ service cloud.firestore {
         <button type="button" class="aie-chip" data-tpl="حسّن الإضاءة والتباين وبروز الخطوط العربية مع الحفاظ على نفس التصميم والعناصر">✨ تحسين الإضاءة والفخامة</button>
       </div>
 
+      <div class="aie-fidelity" id="aieEngineChoice" style="margin-bottom:8px">
+        <button type="button" class="aie-fid-btn free-active" data-engine="free-cf">
+          <strong>🆓 تعديل AI مجاني (بدون خصم رصيد • $0)</strong>
+          <span>يعمل على Cloudflare المجاني (~95/يوم) ولا يخصم ولا قرش من رصيد OpenRouter</span>
+        </button>
+        <button type="button" class="aie-fid-btn" data-engine="paid-or">
+          <strong>💎 تعديل احترافي GPT-Image (يخصم من رصيدك)</strong>
+          <span>أعلى دقة للكتابة العربية المجسّمة والتعديلات الفنية المعقّدة داخل التصميم</span>
+        </button>
+      </div>
+
       <div class="aie-fidelity" id="aieFidelity">
         <button type="button" class="aie-fid-btn active" data-mode="strict">
           <strong>🔒 التزام تام بالتصميم الأصلي (مُوصى به)</strong>
@@ -1231,78 +1262,113 @@ service cloud.firestore {
         </button>
       </div>
 
-      <textarea id="aiePrompt" class="aie-textarea" placeholder="اكتب التعديل المطلوب بدقة — مثال: أضف اسم آخر «إدارة/ أشرف أبو سعيد 01069286809» في الشريط السفلي بنفس الخط الذهبي وتنسيق التصميم الأصلي بدون إضافة شريط أسود"></textarea>
+      <textarea id="aiePrompt" class="aie-textarea" placeholder="اكتب التعديل المطلوب بدقة — مثال: أضف اسم آخر «إدارة/ أشرف أبو سعيد 01069286809» في الشريط السفلي بنفس الخط الذهبي وتنسيق التصميم الأصلي"></textarea>
 
       <div class="aie-foot">
-        <span class="aie-hint" id="aieEngineNote">يتم التنفيذ داخل التصميم نفسه عبر المحرك المختار في الأعلى.</span>
+        <button type="button" class="free-chip-btn" id="aieOpenFreeStudioBtn">🎨 افتح المحرر المجاني ∞ (فوتوشوب مصغّر)</button>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
           <button type="button" class="ba-btn" id="aieCancelBtn">إلغاء</button>
-          <button type="button" class="ba-btn primary" id="aieSubmitBtn">تنفيذ التعديل في نفس التصميم ✦</button>
+          <button type="button" class="ba-btn primary" id="aieSubmitBtn">تنفيذ التعديل مجاناً (بدون خصم) ✦</button>
         </div>
       </div>
     </div>
   </div>
 </div>
 
-<!-- Lightbox with Exact Print-Dimension Preview + 100% Free Unlimited Arabic Text Editor -->
+<!-- Lightbox with Exact Print-Dimension Preview + 100% Free Mini-Photoshop Layer Editor -->
 <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="معاينة التصميم والمحرر المجاني">
   <button type="button" class="lb-close" id="lbClose" aria-label="إغلاق">×</button>
   <div class="lb-wrap">
     <canvas id="lbCanvas"></canvas>
     <div class="lb-meta" id="lbMeta"></div>
 
-    <!-- Free Instant Arabic Text Stamp Editor (Zero AI Credits!) -->
+    <!-- 100% Free Mini-Photoshop Layer Studio (Zero AI Credits Forever!) -->
     <div class="lb-editor" id="lbEditor">
-      <div class="lbe-row">
-        <input id="lbeText" class="lbe-input" type="text" placeholder="اكتب النص الإضافي هنا (مثال: إدارة / أشرف أبو سعيد • 01069286809) — مجاني بدون رصيد AI">
-        <select id="lbePos" class="lbe-select" title="موضع النص">
-          <option value="bottom" selected>شريط أسفل التصميم</option>
-          <option value="top">شريط أعلى التصميم</option>
-          <option value="bottom-right">بطاقة أسفل اليمين</option>
-          <option value="bottom-left">بطاقة أسفل اليسار</option>
-          <option value="center">وسط التصميم</option>
-        </select>
-        <select id="lbeFont" class="lbe-select" title="الخط العربي">
-          <option value="Noto Kufi Arabic" selected>خط Noto Kufi Arabic العريض</option>
+      <div class="lbe-tools">
+        <button type="button" class="lbe-tool-btn ok" id="lbeAddTextBtn">➕ إضافة نص 3D</button>
+        <button type="button" class="lbe-tool-btn" id="lbeAddPatchBtn">🧹 تغطية / مسح قديم</button>
+        <button type="button" class="lbe-tool-btn" id="lbeEyedropBtn" title="اضغط ثم انقر فوق لون الخلفية على التصميم">🎯 قطّارة الخلفية</button>
+        <button type="button" class="lbe-tool-btn" id="lbeAddLogoBtn">🖼️ إضافة شعار / صورة</button>
+        <input id="lbeLogoInput" type="file" accept="image/*" class="hidden">
+        <button type="button" class="lbe-tool-btn" id="lbeUndoLayerBtn">↶ تراجع</button>
+        <button type="button" class="lbe-tool-btn danger" id="lbeDelLayerBtn">🗑️ حذف المحدد</button>
+        <span class="lbe-hint" id="lbeDragHint">💡 اسحب أي نص أو شعار أو تغطية بالماوس مباشرة • مجاني 100% ($0)</span>
+      </div>
+
+      <!-- Text Layer Controls -->
+      <div class="lbe-row" id="lbeTextRow1">
+        <input id="lbeText" class="lbe-input" type="text" placeholder="اكتب النص هنا واسحبه بالماوس لأي مكان (مثال: إدارة / م. إسلام • 01008110848)">
+        <select id="lbeFont" class="lbe-select" title="خط الفوتوشوب العربي">
+          <option value="Noto Kufi Arabic" selected>خط Noto Kufi Arabic</option>
           <option value="Cairo">خط Cairo Black العريض</option>
           <option value="Lalezar">خط Lalezar الإعلاني الضخم</option>
           <option value="Changa">خط Changa الهندسي العريض</option>
-          <option value="Reem Kufi">خط Reem Kufi الكوفي الحديث</option>
-          <option value="Marhey">خط Marhey الإعلاني العصري</option>
-          <option value="Aref Ruqaa">خط Aref Ruqaa الرقعة الفخم</option>
-          <option value="Tajawal">خط Tajawal الحديث</option>
+          <option value="Reem Kufi">خط Reem Kufi الكوفي</option>
+          <option value="Marhey">خط Marhey العصري</option>
+          <option value="Aref Ruqaa">خط Aref Ruqaa الرقعة</option>
+          <option value="Tajawal">خط Tajawal</option>
+        </select>
+        <select id="lbeStyle" class="lbe-select" title="تأثير الفوتوشوب">
+          <option value="gold3d" selected>✨ ذهبي 3D مجسّم (فوتوشوب)</option>
+          <option value="white3d">⚪ أبيض لامع + Stroke</option>
+          <option value="silver3d">🔘 فضي معدني 3D</option>
+          <option value="redpromo">🔥 أحمر عروض + Stroke</option>
+          <option value="dark">⬛ أسود حاد</option>
         </select>
       </div>
-      <div class="lbe-row">
+      <div class="lbe-row" id="lbeTextRow2">
         <select id="lbeBg" class="lbe-select" title="خلفية النص">
-          <option value="dark" selected>شريط أسود أنيق</option>
-          <option value="brand">شريط عنابي المطبعة</option>
-          <option value="navy">شريط كحلي فاخر</option>
-          <option value="white">شريط أبيض</option>
-          <option value="none">بدون شريط (ظل فقط)</option>
-        </select>
-        <select id="lbeColor" class="lbe-select" title="لون النص">
-          <option value="#ffffff" selected>نص أبيض</option>
-          <option value="#facc15">نص ذهبي</option>
-          <option value="#0f172a">نص أسود</option>
-          <option value="#9f1252">نص عنابي</option>
+          <option value="none" selected>فوتوشوب مباشر (بدون شريط)</option>
+          <option value="dark">كبسولة سوداء أنيقة</option>
+          <option value="brand">كبسولة عنابي المطبعة</option>
+          <option value="navy">كبسولة كحلي فاخر</option>
+          <option value="gold">كبسولة ذهبية</option>
+          <option value="white">كبسولة بيضاء</option>
         </select>
         <label class="lbe-range">
           <span>الحجم:</span>
-          <input id="lbeSize" type="range" min="60" max="160" value="100">
+          <input id="lbeSize" type="range" min="45" max="220" value="100">
         </label>
-        <button type="button" class="ba-btn primary" id="lbeSaveArchive" style="margin-right:auto">حفظ التعديل في الأرشيف ★</button>
+        <button type="button" class="ba-btn primary" id="lbeSaveArchive" style="margin-right:auto">حفظ في الأرشيف ★ (مجاني $0)</button>
+      </div>
+
+      <!-- Patch (Cover/Erase) Layer Controls -->
+      <div class="lbe-row hidden" id="lbePatchRow">
+        <span style="font-size:12px;font-weight:800;color:var(--brand)">🧹 رقعة تغطية نص قديم:</span>
+        <label class="lbe-range">
+          <span>اللون:</span>
+          <input id="lbePatchColor" class="lbe-color" type="color" value="#0f172a">
+        </label>
+        <label class="lbe-range">
+          <span>العرض:</span>
+          <input id="lbePatchW" type="range" min="5" max="95" value="34">
+        </label>
+        <label class="lbe-range">
+          <span>الارتفاع:</span>
+          <input id="lbePatchH" type="range" min="3" max="45" value="9">
+        </label>
+        <button type="button" class="ba-btn primary" id="lbeSaveArchive2" style="margin-right:auto">حفظ في الأرشيف ★ (مجاني $0)</button>
+      </div>
+
+      <!-- Logo Layer Controls -->
+      <div class="lbe-row hidden" id="lbeLogoRow">
+        <span style="font-size:12px;font-weight:800;color:var(--brand)">🖼️ طبقة شعار / صورة (اسحبها بالماوس):</span>
+        <label class="lbe-range">
+          <span>الحجم:</span>
+          <input id="lbeLogoSize" type="range" min="8" max="65" value="22">
+        </label>
+        <button type="button" class="ba-btn primary" id="lbeSaveArchive3" style="margin-right:auto">حفظ في الأرشيف ★ (مجاني $0)</button>
       </div>
     </div>
 
     <div class="lb-bar">
-      <button type="button" class="lb-btn ok" id="lbToggleEditor">+ إضافة نص / رقم (مجاني ∞)</button>
+      <button type="button" class="lb-btn ok" id="lbToggleEditor">🎨 المحرر المجاني ∞ ($0)</button>
       <button type="button" class="lb-btn active" id="lbFitSmart">بدون قص (ذكي)</button>
       <button type="button" class="lb-btn" id="lbFitContain">احتواء كامل</button>
       <button type="button" class="lb-btn" id="lbFitCover">ملء (قص)</button>
       <button type="button" class="lb-btn primary" id="lbPng">تنزيل PNG بالمقاس المضبوط ↓</button>
       <button type="button" class="lb-btn" id="lbJpg">JPG</button>
-      <button type="button" class="lb-btn" id="lbEdit">تعديل بالذكاء الاصطناعي ✎</button>
+      <button type="button" class="lb-btn" id="lbEdit">تعديل AI ✎</button>
     </div>
   </div>
 </div>
@@ -1379,6 +1445,7 @@ const MODEL_NAMES = {
   'openai/gpt-image-2.5-flare': 'GPT-Image 2.5 Flare (OpenRouter)',
   'openai/gpt-image-2.6-sunburst': 'GPT-Image 2.6 Pro (OpenRouter)',
   'google/gemini-2.5-flash-image': 'Gemini 2.5 Flash Image (OpenRouter)',
+  'free-edit': 'تعديل مجاني بدون خصم (Cloudflare FLUX.2)',
   'cf:klein-4b': 'Cloudflare مجاني (FLUX.2 4B)',
   'cf:schnell': 'Cloudflare الأوفر (FLUX.1 Schnell)',
   'cf:dev': 'Cloudflare احترافي (FLUX.2 Dev)',
@@ -1866,6 +1933,159 @@ async function renderExactPrintCanvas(src, spec, fit = 'smart', targetCanvas = n
       cy += lineH;
     }
     ctx.restore();
+  }
+
+  // Optional 100% Free Mini-Photoshop Multi-Layer Studio (patch cover + logo + draggable 3D Arabic text)
+  if (stamp && Array.isArray(stamp.layers) && stamp.layers.length) {
+    const W = m.pxW;
+    const H = m.pxH;
+    const minSide = Math.min(W, H);
+    const drawOrder = [
+      ...stamp.layers.filter(l => l.type === 'patch'),
+      ...stamp.layers.filter(l => l.type === 'logo'),
+      ...stamp.layers.filter(l => l.type === 'text'),
+    ];
+    for (const layer of drawOrder) {
+      ctx.save();
+      if (layer.type === 'patch') {
+        const pw = Math.max(24, Math.round(W * ((layer.w || 34) / 100)));
+        const ph = Math.max(16, Math.round(H * ((layer.h || 9) / 100)));
+        const px = Math.round(W * (layer.x ?? 0.5) - pw / 2);
+        const py = Math.round(H * (layer.y ?? 0.85) - ph / 2);
+        const col = layer.color || '#0f172a';
+        ctx.fillStyle = col;
+        ctx.shadowColor = col;
+        ctx.shadowBlur = Math.max(8, Math.round(minSide * 0.015));
+        drawRoundRect(ctx, px, py, pw, ph, Math.round(Math.min(pw, ph) * 0.22));
+        ctx.fill();
+        layer._box = { x: px, y: py, w: pw, h: ph };
+      } else if (layer.type === 'logo' && layer.imgEl && layer.imgEl.complete && layer.imgEl.naturalWidth) {
+        const maxLogoW = Math.max(40, Math.round(W * ((layer.size || 22) / 100)));
+        const ratio = layer.imgEl.naturalWidth / Math.max(1, layer.imgEl.naturalHeight);
+        const lw = maxLogoW;
+        const lh = Math.max(24, Math.round(lw / ratio));
+        const lx = Math.round(W * (layer.x ?? 0.5) - lw / 2);
+        const ly = Math.round(H * (layer.y ?? 0.2) - lh / 2);
+        ctx.shadowColor = 'rgba(0,0,0,0.35)';
+        ctx.shadowBlur = Math.round(minSide * 0.015);
+        ctx.drawImage(layer.imgEl, lx, ly, lw, lh);
+        layer._box = { x: lx, y: ly, w: lw, h: lh };
+      } else if (layer.type === 'text' && layer.text && layer.text.trim()) {
+        const scalePct = Math.max(0.45, Math.min(2.2, (Number(layer.size) || 100) / 100));
+        const fontSize = Math.max(22, Math.round(minSide * 0.062 * scalePct));
+        const lineH = Math.round(fontSize * 1.32);
+        const padX = Math.round(fontSize * 0.75);
+        const padY = Math.round(fontSize * 0.42);
+        const fontFamily = layer.font || 'Noto Kufi Arabic';
+        const fontWeight = fontFamily === 'Lalezar' ? '400' : '900';
+
+        ctx.direction = 'rtl';
+        ctx.font = `${fontWeight} ${fontSize}px '${fontFamily}', Cairo, Arial, sans-serif`;
+        const rawLines = layer.text.split('\n').flatMap(seg => wrapCanvasText(ctx, seg.trim(), Math.round(W * 0.86))).filter(Boolean);
+        const lines = rawLines.length ? rawLines : [layer.text.trim()];
+        const maxLineW = Math.max(...lines.map(l => ctx.measureText(l).width), fontSize * 1.6);
+        const blockW = Math.min(Math.round(W * 0.94), Math.round(maxLineW + padX * 2));
+        const blockH = lines.length * lineH + padY * 2;
+        const cx = Math.round(W * (layer.x ?? 0.5));
+        const cyMid = Math.round(H * (layer.y ?? 0.85));
+        const bx = Math.round(cx - blockW / 2);
+        const by = Math.round(cyMid - blockH / 2);
+
+        const bgMap = {
+          dark: 'rgba(10,14,23,0.9)',
+          brand: 'rgba(159,18,82,0.94)',
+          navy: 'rgba(15,23,42,0.94)',
+          gold: 'rgba(217,119,6,0.94)',
+          white: 'rgba(255,255,255,0.95)',
+          none: '',
+        };
+        const bgFill = bgMap[layer.bg] || '';
+        if (bgFill) {
+          ctx.fillStyle = bgFill;
+          ctx.shadowColor = 'rgba(0,0,0,0.42)';
+          ctx.shadowBlur = Math.round(fontSize * 0.35);
+          drawRoundRect(ctx, bx, by, blockW, blockH, Math.round(fontSize * 0.45));
+          ctx.fill();
+          ctx.shadowColor = 'transparent';
+          if (layer.bg !== 'white') {
+            ctx.strokeStyle = 'rgba(250,204,21,0.55)';
+            ctx.lineWidth = Math.max(2, Math.round(fontSize * 0.05));
+            ctx.stroke();
+          }
+        }
+
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.lineJoin = 'round';
+
+        const st = layer.style || 'gold3d';
+        let ty = by + padY + lineH / 2;
+        for (const line of lines) {
+          // 1) Deep 3D Photoshop extruded drop shadow
+          if (st !== 'dark') {
+            ctx.save();
+            ctx.fillStyle = 'rgba(0,0,0,0.68)';
+            ctx.shadowColor = 'rgba(0,0,0,0.85)';
+            ctx.shadowBlur = Math.round(fontSize * 0.24);
+            ctx.shadowOffsetY = Math.round(fontSize * 0.11);
+            ctx.fillText(line, cx, ty + Math.round(fontSize * 0.05));
+            ctx.restore();
+          }
+
+          // 2) Heavy Photoshop Outer Stroke
+          ctx.lineWidth = Math.max(4, Math.round(fontSize * (st === 'redpromo' ? 0.19 : 0.15)));
+          ctx.strokeStyle = st === 'dark' ? 'rgba(255,255,255,0.9)' : st === 'redpromo' ? '#ffffff' : '#0a0e17';
+          ctx.strokeText(line, cx, ty);
+
+          // 3) Rich Photoshop Gradient / Metallic Fill
+          const topY = ty - fontSize * 0.52;
+          const botY = ty + fontSize * 0.52;
+          if (st === 'gold3d') {
+            const g = ctx.createLinearGradient(cx, topY, cx, botY);
+            g.addColorStop(0, '#fff9c4');
+            g.addColorStop(0.28, '#fde047');
+            g.addColorStop(0.55, '#eab308');
+            g.addColorStop(0.78, '#fef08a');
+            g.addColorStop(1, '#a16207');
+            ctx.fillStyle = g;
+          } else if (st === 'silver3d') {
+            const g = ctx.createLinearGradient(cx, topY, cx, botY);
+            g.addColorStop(0, '#ffffff');
+            g.addColorStop(0.42, '#cbd5e1');
+            g.addColorStop(0.62, '#64748b');
+            g.addColorStop(1, '#f8fafc');
+            ctx.fillStyle = g;
+          } else if (st === 'redpromo') {
+            const g = ctx.createLinearGradient(cx, topY, cx, botY);
+            g.addColorStop(0, '#fde047');
+            g.addColorStop(0.35, '#ef4444');
+            g.addColorStop(1, '#991b1b');
+            ctx.fillStyle = g;
+          } else if (st === 'dark') {
+            ctx.fillStyle = '#0f172a';
+          } else {
+            const g = ctx.createLinearGradient(cx, topY, cx, botY);
+            g.addColorStop(0, '#ffffff');
+            g.addColorStop(1, '#e2e8f0');
+            ctx.fillStyle = g;
+          }
+          ctx.fillText(line, cx, ty);
+          ty += lineH;
+        }
+        layer._box = { x: bx, y: by, w: blockW, h: blockH };
+      }
+
+      // Live preview selection outline ONLY (never drawn on PNG/JPG export or archive save)
+      if (stamp.showSelection && layer.id === stamp.selectedId && layer._box) {
+        const b = layer._box;
+        ctx.shadowColor = 'transparent';
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = Math.max(3, Math.round(minSide * 0.004));
+        ctx.setLineDash([Math.max(8, Math.round(minSide * 0.014)), Math.max(5, Math.round(minSide * 0.009))]);
+        ctx.strokeRect(b.x - 4, b.y - 4, b.w + 8, b.h + 8);
+      }
+      ctx.restore();
+    }
   }
 
   return { canvas: c, metrics: m };
@@ -2707,7 +2927,7 @@ function renderAttachBar() {
     const freeBtn = document.createElement('button');
     freeBtn.type = 'button';
     freeBtn.className = 'free-chip-btn';
-    freeBtn.textContent = '⚡ نص يدوي سريع (بدون AI)';
+    freeBtn.textContent = '🎨 المحرر المجاني ∞ (بدون خصم)';
     freeBtn.onclick = () => {
       const typed = promptInput.value.trim();
       openLightbox(activeSrc, editTarget?.product || selectedProduct, editTarget?.spec || currentSpec, true, typed);
@@ -2845,18 +3065,18 @@ function openAiEditModal(src, product, spec, initialText = '') {
     product: product || selectedProduct,
     spec: spec ? { ...spec } : { ...currentSpec },
     preserveMode: 'strict',
+    editEngine: 'free-cf',
     strokes: [],
   };
 
   $$('#aieFidelity .aie-fid-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === 'strict'));
+  $$('#aieEngineChoice .aie-fid-btn').forEach(b => {
+    b.classList.remove('active', 'free-active');
+    if (b.dataset.engine === 'free-cf') b.classList.add('free-active');
+  });
+  const subBtn = $('#aieSubmitBtn');
+  if (subBtn) subBtn.textContent = 'تنفيذ التعديل مجاناً (بدون خصم) ✦';
   $('#aiePrompt').value = initialText || '';
-
-  const selModel = $('#modelSelect').value;
-  if (selModel === 'local:instant') {
-    $('#aieEngineNote').textContent = 'سيتم التبديل تلقائياً إلى الذكاء الاصطناعي لتنفيذ التعديل داخل التصميم نفسه.';
-  } else {
-    $('#aieEngineNote').textContent = `سيُنفّذ التعديل داخل التصميم نفسه عبر: ${MODEL_NAMES[selModel] || selModel}`;
-  }
 
   const im = new Image();
   im.crossOrigin = 'anonymous';
@@ -2920,6 +3140,29 @@ $$('#aieQuickChips .aie-chip').forEach(btn => {
     ta.focus();
   };
 });
+$$('#aieEngineChoice .aie-fid-btn').forEach(btn => {
+  btn.onclick = () => {
+    if (!aiEditState) return;
+    aiEditState.editEngine = btn.dataset.engine === 'paid-or' ? 'paid-or' : 'free-cf';
+    $$('#aieEngineChoice .aie-fid-btn').forEach(x => {
+      x.classList.remove('active', 'free-active');
+      if (x === btn) x.classList.add(aiEditState.editEngine === 'free-cf' ? 'free-active' : 'active');
+    });
+    const sub = $('#aieSubmitBtn');
+    if (sub) {
+      sub.textContent = aiEditState.editEngine === 'free-cf'
+        ? 'تنفيذ التعديل مجاناً (بدون خصم) ✦'
+        : 'تنفيذ التعديل الاحترافي (GPT-Image) ✦';
+    }
+  };
+});
+$('#aieOpenFreeStudioBtn').onclick = () => {
+  if (!aiEditState) return;
+  const st = { ...aiEditState };
+  const typed = $('#aiePrompt').value.trim();
+  closeAiEditModal();
+  openLightbox(st.src, st.product, st.spec, true, typed);
+};
 $$('#aieFidelity .aie-fid-btn').forEach(btn => {
   btn.onclick = () => {
     if (!aiEditState) return;
@@ -2942,6 +3185,7 @@ $('#aieSubmitBtn').onclick = () => {
   maskCanvasSnapshot.width = mc.width;
   maskCanvasSnapshot.height = mc.height;
   maskCanvasSnapshot.getContext('2d').drawImage(mc, 0, 0);
+  const isFreeCf = (aiEditState.editEngine || 'free-cf') === 'free-cf';
 
   const payload = {
     text: txt,
@@ -2957,74 +3201,374 @@ $('#aieSubmitBtn').onclick = () => {
       regionAr: region.marked ? region.ar : '',
       hasMask: region.marked,
       maskCanvas: region.marked ? maskCanvasSnapshot : null,
+      freeEditOnly: isFreeCf,
     },
   };
 
   if ($('#modelSelect').value === 'local:instant') {
-    $('#modelSelect').value = getByokConfig().apiKey ? 'byok:custom' : 'server:standard';
+    $('#modelSelect').value = 'server:standard';
   }
 
   closeAiEditModal();
   handleSend(payload);
 };
 
-// Lightbox + 100% Free Unlimited Arabic Text Stamper
-function getLightboxStamp() {
-  const txt = ($('#lbeText')?.value || '').trim();
-  if (!txt) return null;
+// =========================================================================
+// Lightbox + 100% Free Mini-Photoshop Layer Studio (Drag + Eyedropper + 3D Text + Logo)
+// =========================================================================
+let lbDrag = null;
+
+function getSelectedLbLayer() {
+  if (!activeLightbox?.layers?.length) return null;
+  return activeLightbox.layers.find(l => l.id === activeLightbox.selectedId) || activeLightbox.layers[activeLightbox.layers.length - 1];
+}
+
+function getLightboxExportPayload(showSelection = false) {
+  if (!activeLightbox || !activeLightbox.layers?.length) return null;
   return {
-    text: txt,
-    pos: $('#lbePos').value,
-    font: $('#lbeFont').value,
-    bg: $('#lbeBg').value,
-    color: $('#lbeColor').value,
-    size: Number($('#lbeSize').value) || 100,
+    layers: activeLightbox.layers,
+    selectedId: activeLightbox.selectedId,
+    showSelection,
   };
 }
 
-async function renderLightbox() {
+function syncLbInspectorUI() {
+  const layer = getSelectedLbLayer();
+  const isText = !layer || layer.type === 'text';
+  const isPatch = layer && layer.type === 'patch';
+  const isLogo = layer && layer.type === 'logo';
+
+  $('#lbeTextRow1').classList.toggle('hidden', !isText);
+  $('#lbeTextRow2').classList.toggle('hidden', !isText);
+  $('#lbePatchRow').classList.toggle('hidden', !isPatch);
+  $('#lbeLogoRow').classList.toggle('hidden', !isLogo);
+
+  if (layer && layer.type === 'text') {
+    $('#lbeText').value = layer.text || '';
+    $('#lbeFont').value = layer.font || 'Noto Kufi Arabic';
+    $('#lbeStyle').value = layer.style || 'gold3d';
+    $('#lbeBg').value = layer.bg || 'none';
+    $('#lbeSize').value = String(layer.size || 100);
+  } else if (!layer) {
+    $('#lbeText').value = '';
+  } else if (isPatch) {
+    $('#lbePatchColor').value = layer.color || '#0f172a';
+    $('#lbePatchW').value = String(layer.w || 34);
+    $('#lbePatchH').value = String(layer.h || 9);
+  } else if (isLogo) {
+    $('#lbeLogoSize').value = String(layer.size || 22);
+  }
+
+  const eyeBtn = $('#lbeEyedropBtn');
+  if (eyeBtn) eyeBtn.classList.toggle('active', Boolean(activeLightbox?.eyedropper));
+  const canvasEl = $('#lbCanvas');
+  if (canvasEl) {
+    canvasEl.classList.toggle('eyedropper', Boolean(activeLightbox?.eyedropper));
+    canvasEl.classList.toggle('draggable', !activeLightbox?.eyedropper && Boolean(activeLightbox?.layers?.length));
+  }
+}
+
+function ensureLbTextLayer(initialText = '') {
+  if (!activeLightbox) return null;
+  let layer = getSelectedLbLayer();
+  if (!layer || layer.type !== 'text') {
+    layer = {
+      id: 'ly_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+      type: 'text',
+      text: initialText,
+      x: 0.5,
+      y: 0.84,
+      font: $('#lbeFont').value || 'Noto Kufi Arabic',
+      style: $('#lbeStyle').value || 'gold3d',
+      bg: $('#lbeBg').value || 'none',
+      size: Number($('#lbeSize').value) || 100,
+    };
+    activeLightbox.layers.push(layer);
+    activeLightbox.selectedId = layer.id;
+  }
+  return layer;
+}
+
+async function renderLightbox(showSelection = true) {
   if (!activeLightbox) return;
   try {
-    const stamp = getLightboxStamp();
-    const { metrics } = await renderExactPrintCanvas(activeLightbox.src, activeLightbox.spec, activeLightbox.fit, $('#lbCanvas'), stamp);
+    const payload = getLightboxExportPayload(showSelection && $('#lbEditor').classList.contains('open'));
+    const { metrics } = await renderExactPrintCanvas(activeLightbox.src, activeLightbox.spec, activeLightbox.fit, $('#lbCanvas'), payload);
     $('#lbMeta').textContent = `${PRODUCTS[activeLightbox.product]?.label || 'تصميم'} • ${metrics.shortLabel} • ${metrics.pxW} × ${metrics.pxH} px • ${metrics.effectiveDpi} DPI`;
     $('#lbFitSmart')?.classList.toggle('active', activeLightbox.fit === 'smart');
     $('#lbFitCover').classList.toggle('active', activeLightbox.fit === 'cover');
     $('#lbFitContain').classList.toggle('active', activeLightbox.fit === 'contain');
+    syncLbInspectorUI();
   } catch {}
 }
 
 function openLightbox(src, product, spec, openTextEditor = false, initialText = '') {
-  activeLightbox = { src, product: product || selectedProduct, spec: spec ? { ...spec } : { ...currentSpec }, fit: 'smart' };
-  $('#lbeText').value = initialText || '';
+  activeLightbox = {
+    src,
+    product: product || selectedProduct,
+    spec: spec ? { ...spec } : { ...currentSpec },
+    fit: 'smart',
+    layers: [],
+    selectedId: null,
+    eyedropper: false,
+  };
+  if (initialText && initialText.trim()) {
+    ensureLbTextLayer(initialText.trim());
+  }
   $('#lbEditor').classList.toggle('open', Boolean(openTextEditor || initialText));
   $('#lightbox').classList.add('open');
+  syncLbInspectorUI();
   renderLightbox();
   if (openTextEditor) setTimeout(() => $('#lbeText').focus(), 60);
 }
-function closeLightbox() { $('#lightbox').classList.remove('open'); activeLightbox = null; }
+function closeLightbox() {
+  $('#lightbox').classList.remove('open');
+  activeLightbox = null;
+  lbDrag = null;
+}
 $('#lbClose').onclick = closeLightbox;
 $('#lightbox').onclick = e => { if (e.target === $('#lightbox')) closeLightbox(); };
 $('#lbToggleEditor').onclick = () => {
   $('#lbEditor').classList.toggle('open');
+  renderLightbox();
   if ($('#lbEditor').classList.contains('open')) $('#lbeText').focus();
 };
-['#lbeText', '#lbeSize'].forEach(s => $(s).addEventListener('input', renderLightbox));
-['#lbePos', '#lbeFont', '#lbeBg', '#lbeColor'].forEach(s => $(s).addEventListener('change', renderLightbox));
+
+// Mini-Photoshop Toolbar Actions
+$('#lbeAddTextBtn').onclick = () => {
+  if (!activeLightbox) return;
+  activeLightbox.eyedropper = false;
+  const layer = {
+    id: 'ly_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+    type: 'text',
+    text: 'اكتب النص هنا',
+    x: 0.5,
+    y: Math.min(0.86, 0.25 + (activeLightbox.layers.length % 4) * 0.16),
+    font: $('#lbeFont').value || 'Noto Kufi Arabic',
+    style: $('#lbeStyle').value || 'gold3d',
+    bg: $('#lbeBg').value || 'none',
+    size: 100,
+  };
+  activeLightbox.layers.push(layer);
+  activeLightbox.selectedId = layer.id;
+  syncLbInspectorUI();
+  renderLightbox();
+  $('#lbeText').focus();
+  $('#lbeText').select();
+};
+
+$('#lbeAddPatchBtn').onclick = () => {
+  if (!activeLightbox) return;
+  activeLightbox.eyedropper = false;
+  const layer = {
+    id: 'ly_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+    type: 'patch',
+    x: 0.5,
+    y: 0.85,
+    w: 34,
+    h: 9,
+    color: $('#lbePatchColor')?.value || '#0f172a',
+  };
+  activeLightbox.layers.push(layer);
+  activeLightbox.selectedId = layer.id;
+  syncLbInspectorUI();
+  renderLightbox();
+  toast('اسحب رقعة التغطية فوق الكلمة القديمة — واستخدم «🎯 قطّارة الخلفية» لمطابقة اللون تماماً!');
+};
+
+$('#lbeEyedropBtn').onclick = () => {
+  if (!activeLightbox) return;
+  activeLightbox.eyedropper = !activeLightbox.eyedropper;
+  syncLbInspectorUI();
+  if (activeLightbox.eyedropper) {
+    toast('انقر بالماوس على أي نقطة في خلفية التصميم لأخذ نفس لونها بالظبط 🎯');
+  }
+};
+
+$('#lbeAddLogoBtn').onclick = () => $('#lbeLogoInput').click();
+$('#lbeLogoInput').onchange = async e => {
+  const file = e.target.files?.[0];
+  e.target.value = '';
+  if (!file || !activeLightbox) return;
+  try {
+    const dataUrl = await readImageAsDataUrl(file, 1024);
+    const im = new Image();
+    await new Promise((res, rej) => { im.onload = res; im.onerror = rej; im.src = dataUrl; });
+    const layer = {
+      id: 'ly_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+      type: 'logo',
+      imgEl: im,
+      x: 0.82,
+      y: 0.16,
+      size: 20,
+    };
+    activeLightbox.layers.push(layer);
+    activeLightbox.selectedId = layer.id;
+    activeLightbox.eyedropper = false;
+    syncLbInspectorUI();
+    renderLightbox();
+    toast('تم إضافة الشعار — اسحبه بالماوس لأي مكان وعدّل حجمه مجاناً ✦');
+  } catch { toast('تعذر قراءة صورة الشعار'); }
+};
+
+$('#lbeUndoLayerBtn').onclick = () => {
+  if (!activeLightbox?.layers?.length) return;
+  activeLightbox.layers.pop();
+  activeLightbox.selectedId = activeLightbox.layers[activeLightbox.layers.length - 1]?.id || null;
+  syncLbInspectorUI();
+  renderLightbox();
+};
+
+$('#lbeDelLayerBtn').onclick = () => {
+  if (!activeLightbox?.layers?.length) return;
+  const sel = getSelectedLbLayer();
+  if (!sel) return;
+  activeLightbox.layers = activeLightbox.layers.filter(l => l.id !== sel.id);
+  activeLightbox.selectedId = activeLightbox.layers[activeLightbox.layers.length - 1]?.id || null;
+  syncLbInspectorUI();
+  renderLightbox();
+};
+
+// Inspector Live Controls
+$('#lbeText').addEventListener('input', () => {
+  if (!activeLightbox) return;
+  const val = $('#lbeText').value;
+  if (!val.trim() && !activeLightbox.layers.length) { renderLightbox(); return; }
+  const layer = ensureLbTextLayer(val);
+  if (layer) { layer.text = val; renderLightbox(); }
+});
+$('#lbeFont').addEventListener('change', () => {
+  const layer = getSelectedLbLayer();
+  if (layer && layer.type === 'text') { layer.font = $('#lbeFont').value; renderLightbox(); }
+});
+$('#lbeStyle').addEventListener('change', () => {
+  const layer = getSelectedLbLayer();
+  if (layer && layer.type === 'text') { layer.style = $('#lbeStyle').value; renderLightbox(); }
+});
+$('#lbeBg').addEventListener('change', () => {
+  const layer = getSelectedLbLayer();
+  if (layer && layer.type === 'text') { layer.bg = $('#lbeBg').value; renderLightbox(); }
+});
+$('#lbeSize').addEventListener('input', () => {
+  const layer = getSelectedLbLayer();
+  if (layer && layer.type === 'text') { layer.size = Number($('#lbeSize').value) || 100; renderLightbox(); }
+});
+$('#lbePatchColor').addEventListener('input', () => {
+  const layer = getSelectedLbLayer();
+  if (layer && layer.type === 'patch') { layer.color = $('#lbePatchColor').value; renderLightbox(); }
+});
+$('#lbePatchW').addEventListener('input', () => {
+  const layer = getSelectedLbLayer();
+  if (layer && layer.type === 'patch') { layer.w = Number($('#lbePatchW').value) || 34; renderLightbox(); }
+});
+$('#lbePatchH').addEventListener('input', () => {
+  const layer = getSelectedLbLayer();
+  if (layer && layer.type === 'patch') { layer.h = Number($('#lbePatchH').value) || 9; renderLightbox(); }
+});
+$('#lbeLogoSize').addEventListener('input', () => {
+  const layer = getSelectedLbLayer();
+  if (layer && layer.type === 'logo') { layer.size = Number($('#lbeLogoSize').value) || 22; renderLightbox(); }
+});
+
+// Interactive Mouse / Touch Drag & Eyedropper directly on #lbCanvas
+{
+  const lbCanvas = $('#lbCanvas');
+  const getCanvasCoords = (e) => {
+    const rect = lbCanvas.getBoundingClientRect();
+    const x = ((e.clientX - rect.left) / Math.max(1, rect.width)) * lbCanvas.width;
+    const y = ((e.clientY - rect.top) / Math.max(1, rect.height)) * lbCanvas.height;
+    return { x, y, nx: x / Math.max(1, lbCanvas.width), ny: y / Math.max(1, lbCanvas.height) };
+  };
+  const rgbToHex = (r, g, b) => '#' + [r, g, b].map(v => v.toString(16).padStart(2, '0')).join('');
+
+  lbCanvas.addEventListener('pointerdown', (e) => {
+    if (!activeLightbox || !$('#lbEditor').classList.contains('open')) return;
+    const pt = getCanvasCoords(e);
+
+    // 1) Eyedropper mode: sample exact background pixel color!
+    if (activeLightbox.eyedropper) {
+      e.preventDefault();
+      try {
+        const px = Math.min(lbCanvas.width - 1, Math.max(0, Math.round(pt.x)));
+        const py = Math.min(lbCanvas.height - 1, Math.max(0, Math.round(pt.y)));
+        const d = lbCanvas.getContext('2d').getImageData(px, py, 1, 1).data;
+        const hex = rgbToHex(d[0], d[1], d[2]);
+        let patch = getSelectedLbLayer();
+        if (!patch || patch.type !== 'patch') {
+          patch = {
+            id: 'ly_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+            type: 'patch',
+            x: pt.nx,
+            y: pt.ny,
+            w: 28,
+            h: 8,
+            color: hex,
+          };
+          activeLightbox.layers.push(patch);
+          activeLightbox.selectedId = patch.id;
+        } else {
+          patch.color = hex;
+        }
+        activeLightbox.eyedropper = false;
+        syncLbInspectorUI();
+        renderLightbox();
+        toast(`تم التقاط لون الخلفية (${hex}) وتطبيقه على رقعة التغطية ✓`);
+      } catch {
+        activeLightbox.eyedropper = false;
+        syncLbInspectorUI();
+      }
+      return;
+    }
+
+    // 2) Hit-test layers top-to-bottom to select & drag!
+    const ordered = [
+      ...activeLightbox.layers.filter(l => l.type === 'text'),
+      ...activeLightbox.layers.filter(l => l.type === 'logo'),
+      ...activeLightbox.layers.filter(l => l.type === 'patch'),
+    ].reverse();
+
+    const pad = Math.max(18, Math.round(Math.min(lbCanvas.width, lbCanvas.height) * 0.02));
+    const hit = ordered.find(l => l._box && pt.x >= l._box.x - pad && pt.x <= l._box.x + l._box.w + pad && pt.y >= l._box.y - pad && pt.y <= l._box.y + l._box.h + pad);
+    if (hit) {
+      e.preventDefault();
+      activeLightbox.selectedId = hit.id;
+      lbDrag = { id: hit.id, offsetX: hit.x - pt.nx, offsetY: hit.y - pt.ny };
+      lbCanvas.classList.add('dragging');
+      syncLbInspectorUI();
+      renderLightbox();
+    }
+  });
+
+  window.addEventListener('pointermove', (e) => {
+    if (!lbDrag || !activeLightbox) return;
+    const layer = activeLightbox.layers.find(l => l.id === lbDrag.id);
+    if (!layer) return;
+    const pt = getCanvasCoords(e);
+    layer.x = Math.min(0.97, Math.max(0.03, pt.nx + lbDrag.offsetX));
+    layer.y = Math.min(0.97, Math.max(0.03, pt.ny + lbDrag.offsetY));
+    renderLightbox();
+  });
+
+  window.addEventListener('pointerup', () => {
+    if (lbDrag) {
+      lbDrag = null;
+      lbCanvas.classList.remove('dragging');
+    }
+  });
+}
 
 $('#lbFitSmart').onclick = () => { if (activeLightbox) { activeLightbox.fit = 'smart'; renderLightbox(); } };
 $('#lbFitCover').onclick = () => { if (activeLightbox) { activeLightbox.fit = 'cover'; renderLightbox(); } };
 $('#lbFitContain').onclick = () => { if (activeLightbox) { activeLightbox.fit = 'contain'; renderLightbox(); } };
-$('#lbPng').onclick = () => { if (activeLightbox) downloadExactPrintFile(activeLightbox.src, activeLightbox.spec, activeLightbox.product, 'png', activeLightbox.fit, getLightboxStamp()); };
-$('#lbJpg').onclick = () => { if (activeLightbox) downloadExactPrintFile(activeLightbox.src, activeLightbox.spec, activeLightbox.product, 'jpg', activeLightbox.fit, getLightboxStamp()); };
-$('#lbEdit').onclick = () => { if (activeLightbox) { const t = activeLightbox; closeLightbox(); setEditTarget(t.src, t.product, t.spec); } };
+$('#lbPng').onclick = () => { if (activeLightbox) downloadExactPrintFile(activeLightbox.src, activeLightbox.spec, activeLightbox.product, 'png', activeLightbox.fit, getLightboxExportPayload(false)); };
+$('#lbJpg').onclick = () => { if (activeLightbox) downloadExactPrintFile(activeLightbox.src, activeLightbox.spec, activeLightbox.product, 'jpg', activeLightbox.fit, getLightboxExportPayload(false)); };
+$('#lbEdit').onclick = () => { if (activeLightbox) { const t = activeLightbox; closeLightbox(); openAiEditModal(t.src, t.product, t.spec); } };
 
-$('#lbeSaveArchive').onclick = async () => {
+async function saveLightboxToArchive() {
   if (!activeLightbox) return;
   try {
-    const stamp = getLightboxStamp();
-    const { canvas, metrics } = await renderExactPrintCanvas(activeLightbox.src, activeLightbox.spec, activeLightbox.fit, null, stamp);
-    // Keep crisp data URL for chat & archive
+    const payload = getLightboxExportPayload(false);
+    const { canvas, metrics } = await renderExactPrintCanvas(activeLightbox.src, activeLightbox.spec, activeLightbox.fit, null, payload);
     const previewC = document.createElement('canvas');
     const sc = Math.min(1, 1600 / Math.max(canvas.width, canvas.height));
     previewC.width = Math.round(canvas.width * sc);
@@ -3032,18 +3576,21 @@ $('#lbeSaveArchive').onclick = async () => {
     previewC.getContext('2d').drawImage(canvas, 0, 0, previewC.width, previewC.height);
     const mergedUrl = previewC.toDataURL('image/jpeg', 0.92);
 
-    const note = stamp?.text
-      ? `تعديل مجاني: إضافة «${stamp.text}»`
-      : `ضبط مقاس جاهز للطباعة (${metrics.shortLabel})`;
+    const firstTxt = (activeLightbox.layers || []).find(l => l.type === 'text' && l.text?.trim())?.text?.trim() || '';
+    const note = firstTxt
+      ? `تعديل مجاني ($0): إضافة «${firstTxt}»`
+      : activeLightbox.layers?.length
+        ? `تعديل مجاني ($0) بالمحرر الفوتوشوب المصغّر (${activeLightbox.layers.length} طبقة)`
+        : `ضبط مقاس جاهز للطباعة (${metrics.shortLabel})`;
     if (!currentChat.messages.length) {
-      currentChat.title = `${PRODUCTS[activeLightbox.product]?.label || 'تصميم'}: ${(stamp?.text || metrics.shortLabel).slice(0, 32)}`;
+      currentChat.title = `${PRODUCTS[activeLightbox.product]?.label || 'تصميم'}: ${(firstTxt || metrics.shortLabel).slice(0, 32)}`;
     }
     currentChat.product = activeLightbox.product;
     currentChat.spec = { ...activeLightbox.spec };
     currentChat.updatedAt = Date.now();
     currentChat.messages.push({
       role: 'ai',
-      text: `${note} — تم الحفظ في قاعدة البيانات وجاهز للتنزيل بالمقاس المضبوط (${metrics.shortLabel} • ${metrics.effectiveDpi} DPI).`,
+      text: `${note} — تم الحفظ في قاعدة البيانات بدون خصم أي رصيد وجاهز للتنزيل بالمقاس المضبوط (${metrics.shortLabel} • ${metrics.effectiveDpi} DPI).`,
       images: [mergedUrl],
       product: activeLightbox.product,
       spec: { ...activeLightbox.spec },
@@ -3057,7 +3604,7 @@ $('#lbeSaveArchive').onclick = async () => {
     renderChatList();
     renderThread();
     closeLightbox();
-    toast('تم حفظ التصميم المعدّل في الأرشيف بدون استهلاك أي رصيد AI ✦');
+    toast('تم حفظ التصميم المعدّل في الأرشيف مجاناً بدون خصم أي رصيد AI ✦');
 
     persistProject(snapshotChat)
       .then((saved) => {
@@ -3072,7 +3619,10 @@ $('#lbeSaveArchive').onclick = async () => {
   } catch (err) {
     toast(err.message || 'تعذر حفظ التعديل');
   }
-};
+}
+$('#lbeSaveArchive').onclick = saveLightboxToArchive;
+$('#lbeSaveArchive2').onclick = saveLightboxToArchive;
+$('#lbeSaveArchive3').onclick = saveLightboxToArchive;
 
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') {
@@ -3237,8 +3787,9 @@ function renderThread() {
             const freeTextBtn = document.createElement('button');
             freeTextBtn.type = 'button';
             freeTextBtn.className = 'ba-btn';
-            freeTextBtn.textContent = '+ نص يدوي';
-            freeTextBtn.title = 'إضافة نص يدوي سريع بدون ذكاء اصطناعي';
+            freeTextBtn.style.cssText = 'color:#047857;border-color:rgba(16,185,129,.45);background:rgba(16,185,129,.08);font-weight:700;';
+            freeTextBtn.textContent = '🎨 محرر مجاني ∞';
+            freeTextBtn.title = 'محرر مجاني بلا خصم رصيد: كتابة 3D، مسح وتغطية نصوص قديمة، قطارة ألوان، وإضافة شعار';
             freeTextBtn.onclick = () => openLightbox(src, msg.product, spec, true);
 
             const regenBtn = document.createElement('button');
@@ -3607,15 +4158,16 @@ function buildTransparentMarkupDataUrl(maskCanvas, targetW, targetH) {
 
 async function generateViaServer(userText, product, spec, count, isEdit, inputImages, serverModelKey, editOptions = null) {
   const m = computeExportMetrics(spec);
-  const isPro = serverModelKey === 'server:pro' || serverModelKey === 'openrouter:pro';
-  const refMaxDim = serverFlagshipReady || serverModelKey.startsWith('server:') ? 1024 : 480;
+  const isFreeEdit = Boolean(editOptions?.freeEditOnly);
+  const isPro = !isFreeEdit && (serverModelKey === 'server:pro' || serverModelKey === 'openrouter:pro');
+  const refMaxDim = isFreeEdit ? 480 : (serverFlagshipReady || serverModelKey.startsWith('server:') ? 1024 : 480);
   const shrunkItems = [];
   for (const r of (inputImages || []).slice(0, 4)) {
     shrunkItems.push(await shrinkRefForServer(r, refMaxDim));
   }
   const shrunkRefs = shrunkItems.map(x => x.dataUrl);
   let markup = '';
-  if (editOptions?.maskCanvas && shrunkItems[0]?.width && shrunkItems[0]?.height) {
+  if (!isFreeEdit && editOptions?.maskCanvas && shrunkItems[0]?.width && shrunkItems[0]?.height) {
     markup = buildTransparentMarkupDataUrl(editOptions.maskCanvas, shrunkItems[0].width, shrunkItems[0].height);
   }
   const historySummary = currentChat.messages
@@ -3624,7 +4176,12 @@ async function generateViaServer(userText, product, spec, count, isEdit, inputIm
     .map(x => `- ${x.text}`)
     .join('\n');
 
-  advanceLoadPhase(12, isEdit ? 'جاري إرسال التصميم الأصلي لتنفيذ التعديل…' : 'جاري إرسال الطلب لمحرك التصميم الذكي…');
+  advanceLoadPhase(
+    12,
+    isFreeEdit
+      ? 'جاري إرسال التصميم للتعديل المجاني (بدون خصم رصيد)…'
+      : (isEdit ? 'جاري إرسال التصميم الأصلي لتنفيذ التعديل…' : 'جاري إرسال الطلب لمحرك التصميم الذكي…')
+  );
   if (loadProgState) loadProgState.lockedText = '';
 
   const res = await fetch(API_BASE + '/api/generate', {
@@ -3638,6 +4195,7 @@ async function generateViaServer(userText, product, spec, count, isEdit, inputIm
       sizeLabel: m.shortLabel,
       count,
       isEdit,
+      freeEditOnly: isFreeEdit || undefined,
       preserveMode: editOptions?.preserveMode || 'strict',
       regionHint: editOptions?.regionHint || '',
       styleKey: selectedStyle,
@@ -3645,7 +4203,7 @@ async function generateViaServer(userText, product, spec, count, isEdit, inputIm
       historySummary,
       references: shrunkRefs,
       markup: markup || undefined,
-      model: serverModelKey || 'server:standard',
+      model: isFreeEdit ? 'free-edit' : (serverModelKey || 'server:standard'),
       tier: isPro ? 'pro' : 'standard',
     }),
   });
@@ -3660,7 +4218,13 @@ async function generateViaServer(userText, product, spec, count, isEdit, inputIm
     err.quotaExhausted = Boolean(data.quotaExhausted || res.status === 429);
     throw err;
   }
-  return { images: data.images, usedModel: data.model || serverModelKey, reply: data.reply || '', durationMs: data.durationMs };
+  return {
+    images: data.images,
+    usedModel: data.model || (isFreeEdit ? 'free-edit' : serverModelKey),
+    reply: data.reply || '',
+    durationMs: data.durationMs,
+    freeEdit: Boolean(data.freeEdit || isFreeEdit),
+  };
 }
 
 function isOpenRouterByokConfig(cfg) {
@@ -4264,13 +4828,19 @@ async function generateInstantPrintLayouts(userText, product, spec, count, input
 const EDIT_ATTACHED_RE = /(?:أضف|اضف|ضيف|عدّل|عدل|غيّر|غير|بدّل|بدل|شيل|احذف|امسح|كبر|كبّر|صغر|صغّر|لون|لوّن|حرّك|حرك|انقل|استبدل|اكتب|حط|ضع|نفس\s+التصميم|داخل\s+التصميم|على\s+الصورة|في\s+التصميم)/i;
 
 async function generateDesignsWithFailover(userText, product, spec, count, isEdit, selectedKey, inputImages, editOptions = null) {
-  // 0) Local Instant Print Engine ONLY runs when the user explicitly selects it — NEVER hijacks AI edits!
+  // 0) Free AI Edit mode (ZERO OpenRouter/BYOK credit deduction — strictly Cloudflare free tier!)
+  if (editOptions?.freeEditOnly) {
+    setLiveLoadText('جاري التعديل مجاناً بدون خصم رصيد (Cloudflare AI)…');
+    return await generateViaServer(userText, product, spec, count, true, inputImages, 'free-edit', editOptions);
+  }
+
+  // 1) Local Instant Print Engine ONLY runs when the user explicitly selects it — NEVER hijacks AI edits!
   if (selectedKey === 'local:instant') {
     setLiveLoadText('جاري تجهيز التصميم عبر محرك المطبعة الفوري المجاني…');
     return await generateInstantPrintLayouts(userText, product, spec, count, inputImages);
   }
 
-  // 1) Direct BYOK Custom API (Unlimited commercial volume + True In-Design editing via OpenRouter / OpenAI / Gemini)
+  // 2) Direct BYOK Custom API (Unlimited commercial volume + True In-Design editing via OpenRouter / OpenAI / Gemini)
   if (selectedKey === 'byok:custom') {
     const { prompts, reply } = await craftPrintArtDirection(
       userText, product, spec, count, isEdit, inputImages, editOptions, true
@@ -4284,7 +4854,7 @@ async function generateDesignsWithFailover(userText, product, spec, count, isEdi
     return { ...res, reply };
   }
 
-  // 2) Flagship Unified Server Engine (OpenRouter GPT-Image 2.5 Flare / 2.6 Pro + automatic server fallbacks)
+  // 3) Flagship Unified Server Engine (OpenRouter GPT-Image 2.6 Sunburst + automatic server fallbacks)
   if (selectedKey.startsWith('server:') || selectedKey.startsWith('cf:')) {
     const isPro = selectedKey === 'server:pro';
     setLiveLoadText(
@@ -4310,7 +4880,7 @@ async function generateDesignsWithFailover(userText, product, spec, count, isEdi
     }
   }
 
-  // 3) Fallback to server standard for any legacy option
+  // 4) Fallback to server standard for any legacy option
   return await generateViaServer(userText, product, spec, count, isEdit, inputImages, 'server:standard', editOptions);
 }
 
@@ -4336,6 +4906,7 @@ async function handleSend(customOverride = null) {
   const refs = customOverride ? (customOverride.attachments || []) : [...attachedImages];
   const isEdit = Boolean(baseEdit) || Boolean(customOverride?.forceEdit) || (refs.length > 0 && EDIT_ATTACHED_RE.test(text));
   const inputImages = baseEdit ? [baseEdit.src, ...refs] : refs;
+  const effectiveEditOptions = editOptions || (baseEdit ? { preserveMode: 'strict', freeEditOnly: true } : null);
 
   if (!customOverride) {
     promptInput.value = '';
@@ -4352,16 +4923,18 @@ async function handleSend(customOverride = null) {
   currentChat.spec = spec;
   currentChat.updatedAt = Date.now();
 
-  const displayUserText = editOptions?.regionAr ? `${text}\n(${editOptions.regionAr})` : text;
+  const displayUserText = effectiveEditOptions?.regionAr ? `${text}\n(${effectiveEditOptions.regionAr})` : text;
   currentChat.messages.push({ role: 'user', text: displayUserText, product, spec, isEdit, attachments: refs });
 
   const aiPlaceholder = {
     role: 'ai',
     loading: true,
-    loadingText: isEdit ? 'جاري تنفيذ التعديل داخل التصميم نفسه…' : `جاري تصميم ${PRODUCTS[product]?.label || 'المطبوع'} بالمقاس المضبوط…`,
+    loadingText: effectiveEditOptions?.freeEditOnly
+      ? 'جاري التعديل مجاناً بدون خصم رصيد…'
+      : (isEdit ? 'جاري تنفيذ التعديل داخل التصميم نفسه…' : `جاري تصميم ${PRODUCTS[product]?.label || 'المطبوع'} بالمقاس المضبوط…`),
     product,
     spec,
-    model: modelId,
+    model: effectiveEditOptions?.freeEditOnly ? 'free-edit' : modelId,
   };
   currentChat.messages.push(aiPlaceholder);
   const aiIndex = currentChat.messages.length - 1;
@@ -4372,20 +4945,23 @@ async function handleSend(customOverride = null) {
   startLoadProgress(count, isEdit);
 
   try {
-    const { images, usedModel, reply, durationMs } = await generateDesignsWithFailover(
-      text, product, spec, count, isEdit, modelId, inputImages, editOptions
+    const { images, usedModel, reply, durationMs, freeEdit } = await generateDesignsWithFailover(
+      text, product, spec, count, isEdit, modelId, inputImages, effectiveEditOptions
     );
     finishLoadProgress(durationMs);
     await new Promise(r => setTimeout(r, 140));
     const m = computeExportMetrics(spec);
 
-    const defaultReply = isEdit
-      ? `تم تنفيذ التعديل داخل التصميم نفسه (${MODEL_NAMES[usedModel] || usedModel}) — اضغط «تعديل داخل التصميم ✎» لأي تعديل إضافي، أو نزّل PNG بالمقاس المضبوط ${m.shortLabel}.`
-      : `تفضل تصميم ${PRODUCTS[product]?.label || 'المطبوع'} بالمقاس المضبوط (${m.shortLabel} • ${m.effectiveDpi} DPI) — تم حفظ المشروع تلقائياً في قاعدة البيانات وجاهز للتنزيل المباشر.`;
+    const isZeroCostEdit = Boolean(freeEdit || effectiveEditOptions?.freeEditOnly);
+    const defaultReply = isZeroCostEdit
+      ? `تم تنفيذ التعديل مجاناً بدون خصم أي رصيد من OpenRouter ✓ — يمكنك استخدام «🎨 محرر مجاني ∞» لأي تعديلات نصوص أو شعارات بلا حدود، أو تنزيل PNG بالمقاس المضبوط ${m.shortLabel}.`
+      : (isEdit
+        ? `تم تنفيذ التعديل داخل التصميم نفسه (${MODEL_NAMES[usedModel] || usedModel}) — اضغط «تعديل داخل التصميم ✎» لأي تعديل إضافي، أو نزّل PNG بالمقاس المضبوط ${m.shortLabel}.`
+        : `تفضل تصميم ${PRODUCTS[product]?.label || 'المطبوع'} بالمقاس المضبوط (${m.shortLabel} • ${m.effectiveDpi} DPI) — تم حفظ المشروع تلقائياً في قاعدة البيانات وجاهز للتنزيل المباشر.`);
 
     currentChat.messages[aiIndex] = {
       role: 'ai',
-      text: reply || defaultReply,
+      text: isZeroCostEdit ? defaultReply : (reply || defaultReply),
       images,
       product,
       spec,
