@@ -772,7 +772,8 @@ module.exports = async (req, res) => {
   const apiToken = (process.env.CF_API_TOKEN || '').trim();
   const primaryPref = (process.env.PRIMARY_PROVIDER || '').trim().toLowerCase();
   const requestedModel = String(body.model || '').trim().toLowerCase();
-  const isExplicitCf = requestedModel.startsWith('cf:') || ALLOWED_MODELS.has(requestedModel);
+  const freeOnly = Boolean(body.freeEditOnly) || requestedModel === 'free-edit';
+  const isExplicitCf = freeOnly || requestedModel.startsWith('cf:') || ALLOWED_MODELS.has(requestedModel);
   const requestedTier = (
     String(body.tier || '').trim().toLowerCase() === 'pro' ||
     requestedModel === 'openrouter:pro' ||
@@ -785,9 +786,9 @@ module.exports = async (req, res) => {
   let openrouterAttempted = false;
   let openrouterErr = '';
 
-  // Priority 1: OpenRouter Unified Flagship Engine (GPT-Image 2.5 Flare / 2.6 Sunburst + Gemini fallback)
-  // Activates automatically as primary whenever OPENROUTER_API_KEY is set on Vercel!
-  const shouldUseOpenRouterPrimary = Boolean(openrouterApiKey) && (
+  // Priority 1: OpenRouter Unified Flagship Engine (GPT-Image 2.6 Sunburst + Nano Banana 3 fallback)
+  // Skipped strictly when freeOnly is requested so ZERO paid credits can ever be spent!
+  const shouldUseOpenRouterPrimary = !freeOnly && Boolean(openrouterApiKey) && (
     requestedModel.startsWith('openrouter') ||
     requestedModel.startsWith('server:') ||
     requestedModel === 'auto' ||
@@ -810,7 +811,7 @@ module.exports = async (req, res) => {
         reply,
         productType,
         provider: 'openrouter',
-        model: firstOk.model || 'openai/gpt-image-2.5-flare',
+        model: firstOk.model || 'openai/gpt-image-2.6-sunburst',
         tier: requestedTier,
         costUsd: totalCost > 0 ? Number(totalCost.toFixed(4)) : undefined,
         fallbackUsed: false,
@@ -833,13 +834,13 @@ module.exports = async (req, res) => {
   }
 
   // Priority 2: Direct OpenAI server-side mode (when OPENAI_API_KEY is configured and chosen as primary or requested)
-  if (openaiApiKey && (requestedModel === 'openai' || primaryPref === 'openai')) {
+  if (!freeOnly && openaiApiKey && (requestedModel === 'openai' || primaryPref === 'openai')) {
     const oaRes = await Promise.allSettled(
       prompts.map((p) => generateViaOpenAiServer(openaiApiKey, p, dims, refs, isEdit, preserveMode))
     );
     const oaImages = oaRes.filter((x) => x.status === 'fulfilled').map((x) => x.value.dataUrl);
     if (oaImages.length) {
-      const oaModel = oaRes.find((x) => x.status === 'fulfilled')?.value?.model || 'gpt-image-2.5-flare';
+      const oaModel = oaRes.find((x) => x.status === 'fulfilled')?.value?.model || 'gpt-image-2.6-sunburst';
       return res.status(200).json({
         images: oaImages,
         prompts,
@@ -854,7 +855,9 @@ module.exports = async (req, res) => {
     }
   }
 
-  let activeModel = resolveModel(requestedModel.replace(/^cf:/, ''));
+  let activeModel = freeOnly
+    ? '@cf/black-forest-labs/flux-2-klein-4b'
+    : resolveModel(requestedModel.replace(/^cf:/, ''));
   let fallbackUsed = false;
   let results = [];
 
@@ -863,7 +866,11 @@ module.exports = async (req, res) => {
       prompts.map((p) => generateOne(accountId, apiToken, activeModel, p, dims, refs))
     );
 
-    for (const candidate of FALLBACK_CHAIN) {
+    const chain = (freeOnly && refs.length > 0)
+      ? ['@cf/black-forest-labs/flux-2-klein-4b']
+      : FALLBACK_CHAIN;
+
+    for (const candidate of chain) {
       const failedIndexes = results
         .map((result, index) => ({ result, index }))
         .filter(({ result }) => result.status === 'rejected')
@@ -893,6 +900,8 @@ module.exports = async (req, res) => {
       productType,
       provider: 'cloudflare',
       model: activeModel,
+      freeEdit: freeOnly,
+      costUsd: 0,
       fallbackUsed: fallbackUsed || openrouterAttempted,
       enhanced: Boolean(enhancedResult),
       durationMs: Date.now() - startedAt,
@@ -900,6 +909,19 @@ module.exports = async (req, res) => {
   }
 
   const cfErrMsg = results.find((x) => x.status === 'rejected')?.reason?.message || openrouterErr || 'خادم التصميم غير مهيأ حالياً.';
+
+  // Strict zero-cost guarantee: NEVER fall back to paid OpenRouter/OpenAI when freeOnly is enabled!
+  if (freeOnly) {
+    return res.status(isQuotaOrModelError(cfErrMsg) ? 429 : 502).json({
+      error: `لم يُخصم أي رصيد من OpenRouter ✓ — ${cfErrMsg} يمكنك استخدام «المحرر المجاني (فوتوشوب مصغّر ∞)» للتعديل فوراً بلا أي تكلفة، أو اختيار «تعديل احترافي GPT-Image».`,
+      freeEdit: true,
+      quotaExhausted: isQuotaOrModelError(cfErrMsg),
+      prompts,
+      reply,
+      enhanced: Boolean(enhancedResult),
+    });
+  }
+
   let fallbackErr = openrouterErr || '';
 
   // Automatic Fallback 1: OpenRouter (if configured and not already attempted above)
@@ -917,7 +939,7 @@ module.exports = async (req, res) => {
         reply,
         productType,
         provider: 'openrouter',
-        model: firstOk.model || 'openai/gpt-image-2.5-flare',
+        model: firstOk.model || 'openai/gpt-image-2.6-sunburst',
         tier: requestedTier,
         fallbackUsed: true,
         enhanced: Boolean(enhancedResult),
